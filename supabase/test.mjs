@@ -1,0 +1,143 @@
+// ทดสอบกฎสิทธิ์ใน schema.sql บน Postgres จริง (PGlite) โดยจำลองผู้ใช้ Supabase · npm run test:db
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+
+const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
+const db = new PGlite();
+
+// จำลองสิ่งที่ Supabase มีให้
+await db.exec(`
+create role anon nologin; create role authenticated nologin;
+create schema auth;
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+grant usage on schema auth to anon, authenticated;
+grant usage on schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
+alter default privileges in schema public grant all on functions to anon, authenticated;
+create publication supabase_realtime;
+`);
+
+await db.exec(schema);
+await db.exec(schema); // รันซ้ำต้องได้
+console.log("schema x2 OK");
+
+const U = {
+  a: ["11111111-1111-1111-1111-111111111111", "a@kanarat.ac.th", "สมชาย ใจดี"],
+  b: ["22222222-2222-2222-2222-222222222222", "b@kanarat.ac.th", "สมหญิง"],
+  c: ["33333333-3333-3333-3333-333333333333", "c@kanarat.ac.th", "ซี"],
+  d: ["44444444-4444-4444-4444-444444444444", "d@kanarat.ac.th", "ดี"],
+  x: ["55555555-5555-5555-5555-555555555555", "x@gmail.com", "คนนอก"],
+};
+for (const [id, email, name] of Object.values(U))
+  await db.query("insert into auth.users values ($1,$2,$3)", [id, email, { full_name: name }]);
+
+async function as(u, sql, params = []) {
+  return db.transaction(async (tx) => {
+    if (u) {
+      const [id, email] = U[u];
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true), set_config('request.jwt.claims',$2,true)",
+        [id, JSON.stringify({ sub: id, email })]);
+      await tx.exec("set local role authenticated");
+    } else await tx.exec("set local role anon");
+    return (await tx.query(sql, params)).rows;
+  });
+}
+let pass = 0, fail = 0;
+async function ok(name, fn) {
+  try { const r = await fn(); if (r === false) throw new Error("false"); pass++; console.log("PASS", name); }
+  catch (e) { fail++; console.log("FAIL", name, "→", e.message); }
+}
+async function denied(name, fn) {
+  try { await fn(); fail++; console.log("FAIL", name, "→ ควรโดนปฏิเสธแต่ผ่าน"); }
+  catch (e) { pass++; console.log("PASS", name, "(" + e.message.slice(0, 60) + ")"); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---- ห้อง
+const rooms = await as("a", "select id, name, kind from chat_rooms order by name");
+await ok("เห็นห้องโรงเรียน 4 ห้อง", () => rooms.length === 4);
+const main = rooms.find((r) => r.name === "ห้องรวมทั้งโรงเรียน").id;
+await ok("คนนอกโรงเรียนไม่เห็นห้อง", async () => (await as("x", "select id from chat_rooms")).length === 0);
+await ok("anon ไม่เห็นห้อง", async () => { try { return (await as(null, "select id from chat_rooms")).length === 0; } catch { return true; } });
+
+// ---- ข้อความ
+await ok("a ส่งข้อความ", () => as("a", "insert into chat_messages (room_id, body) values ($1,'สวัสดี')", [main]));
+await denied("a ส่งถี่เกิน (ภายใน 2 วิ)", () => as("a", "insert into chat_messages (room_id, body) values ($1,'ซ้ำ')", [main]));
+await ok("ชื่อผู้ส่งมาจากบัญชี ปลอมไม่ได้", async () => {
+  const r = await as("b", "select author_name, user_id from chat_messages");
+  return r.length === 1 && r[0].author_name === "สมชาย ใจดี" && r[0].user_id === U.a[0];
+});
+await denied("ส่งชื่อปลอมเองไม่ได้", () => as("b", "insert into chat_messages (room_id, body, author_name) values ($1,'x','ครูใหญ่')", [main]));
+await denied("แอบใส่ user_id คนอื่นไม่ได้", () => as("b", "insert into chat_messages (room_id, body, user_id) values ($1,'x',$2)", [main, U.a[0]]));
+await denied("คนนอกส่งไม่ได้", () => as("x", "insert into chat_messages (room_id, body) values ($1,'hi')", [main]));
+await denied("ข้อความว่างไม่ได้", () => as("b", "insert into chat_messages (room_id, body) values ($1,'   ')", [main]));
+await denied("แก้ข้อความคนอื่น (update) ไม่ได้", () => as("b", "update chat_messages set body='แก้'"));
+
+// ---- ห้องส่วนตัว
+const [priv] = await as("a", "select * from create_room('ติวฟิสิกส์ ม.5', '', true)");
+await ok("สร้างห้องส่วนตัวได้รหัสเชิญ 6 ตัว", () => /^[0-9A-F]{6}$/.test(priv.invite_code));
+await ok("เจ้าของเห็นห้องส่วนตัว", async () => (await as("a", "select id from chat_rooms where id=$1", [priv.id])).length === 1);
+await ok("คนอื่นไม่เห็นห้องส่วนตัว", async () => (await as("b", "select id from chat_rooms where id=$1", [priv.id])).length === 0);
+await sleep(2100);
+await ok("เจ้าของส่งในห้องส่วนตัว", () => as("a", "insert into chat_messages (room_id, body) values ($1,'ลับ')", [priv.id]));
+await ok("คนอื่นอ่านข้อความห้องส่วนตัวไม่ได้", async () => (await as("b", "select id from chat_messages where room_id=$1", [priv.id])).length === 0);
+await denied("คนอื่นส่งเข้าห้องส่วนตัวไม่ได้", () => as("b", "insert into chat_messages (room_id, body) values ($1,'บุก')", [priv.id]));
+await denied("รหัสผิดเข้าไม่ได้", () => as("b", "select join_room('ZZZZZZ')"));
+await ok("รหัสถูก (ตัวเล็ก/เว้นวรรค) เข้าได้", async () => (await as("b", "select join_room($1) as r", [" " + priv.invite_code.toLowerCase() + " "]))[0].r === priv.id);
+await ok("เข้าแล้วอ่านได้", async () => (await as("b", "select id from chat_messages where room_id=$1", [priv.id])).length === 1);
+await denied("คนนอกโรงเรียนใช้รหัสไม่ได้", () => as("x", "select join_room($1)", [priv.invite_code]));
+await ok("ออกจากห้องได้", async () => { await as("b", "delete from chat_members where room_id=$1", [priv.id]); return (await as("b", "select id from chat_rooms where id=$1", [priv.id])).length === 0; });
+await denied("แอบเพิ่มตัวเองเป็นสมาชิกตรง ๆ ไม่ได้", () => as("b", "insert into chat_members (room_id) values ($1)", [priv.id]));
+await ok("ลบสมาชิกคนอื่นไม่ได้ (0 แถว)", async () => { await as("b", "delete from chat_members where room_id=$1", [priv.id]); return (await as("a", "select id from chat_rooms where id=$1", [priv.id])).length === 1; });
+
+// ---- ห้องเปิด + จำกัดวันละ 3
+const [pub] = await as("b", "select * from create_room('ชมรมดนตรี', 'เล่นกีตาร์', false)");
+await ok("ห้องเปิดไม่มีรหัสเชิญ", () => pub.invite_code === null);
+await ok("คนอื่นเห็นห้องเปิด", async () => (await as("c", "select id from chat_rooms where id=$1", [pub.id])).length === 1);
+await as("b", "select * from create_room('ห้องสอง', '', false)");
+await as("b", "select * from create_room('ห้องสาม', '', false)");
+await denied("สร้างห้องที่ 4 ในวันเดียวไม่ได้", () => as("b", "select * from create_room('ห้องสี่', '', false)"));
+await denied("insert ห้องตรง ๆ ไม่ได้", () => as("c", "insert into chat_rooms (name, kind) values ('แอบ', 'school')"));
+await denied("ชื่อห้องสั้นเกินไม่ได้", () => as("c", "select * from create_room('a', '', false)"));
+await ok("ลบห้องโรงเรียนไม่ได้ (0 แถว)", async () => { await as("a", "delete from chat_rooms where id=$1", [main]); return (await as("a", "select id from chat_rooms where id=$1", [main])).length === 1; });
+await ok("คนอื่นลบห้องเราไม่ได้", async () => { await as("c", "delete from chat_rooms where id=$1", [pub.id]); return (await as("c", "select id from chat_rooms where id=$1", [pub.id])).length === 1; });
+await ok("เจ้าของลบห้องตัวเองได้", async () => { await as("b", "delete from chat_rooms where id=$1", [pub.id]); return (await as("c", "select id from chat_rooms where id=$1", [pub.id])).length === 0; });
+
+// ---- ลบ / รายงาน
+const [msg] = await as("c", "select id from chat_messages where room_id=$1 and body='สวัสดี'", [main]);
+await ok("คนอื่นลบข้อความ a ไม่ได้", async () => { await as("c", "delete from chat_messages where id=$1", [msg.id]); return (await as("c", "select id from chat_messages where id=$1", [msg.id])).length === 1; });
+await ok("รายงานคนที่ 1", () => as("b", "insert into chat_reports (message_id) values ($1)", [msg.id]));
+await denied("รายงานซ้ำคนเดิมไม่ได้", () => as("b", "insert into chat_reports (message_id) values ($1)", [msg.id]));
+await ok("รายงานคนที่ 2 ยังไม่ซ่อน", async () => { await as("c", "insert into chat_reports (message_id) values ($1)", [msg.id]); return (await as("c", "select id from chat_messages where id=$1", [msg.id])).length === 1; });
+await denied("คนนอกโรงเรียนรายงานไม่ได้", () => as("x", "insert into chat_reports (message_id) values ($1)", [msg.id]));
+await ok("รายงานคนที่ 3 → ซ่อน", async () => { await as("d", "insert into chat_reports (message_id) values ($1)", [msg.id]); return (await as("c", "select id from chat_messages where id=$1", [msg.id])).length === 0; });
+await ok("ใครอ่านรายงานไม่ได้ (ไม่รู้ใครแจ้ง)", async () => { try { return (await as("a", "select * from chat_reports")).length === 0; } catch { return true; } });
+await sleep(2100);
+await ok("ลบข้อความตัวเองได้", async () => {
+  await as("c", "insert into chat_messages (room_id, body) values ($1,'จะลบ')", [main]);
+  await as("c", "delete from chat_messages where body='จะลบ'");
+  return (await as("c", "select id from chat_messages where body='จะลบ'")).length === 0;
+});
+
+// ---- 20 ข้อความ/นาที (ข้ามเงื่อนไข 2 วิ ด้วยการเลื่อนเวลาข้อความเก่า)
+await db.exec(`begin; select set_config('request.jwt.claim.sub', '${U.d[0]}', true);
+  insert into chat_messages (room_id, body, created_at)
+  select '${main}', 'm'||g, now() - interval '10 seconds' from generate_series(1,20) g; commit;`);
+await denied("ข้อความที่ 21 ในนาทีเดียวไม่ได้", () => as("d", "insert into chat_messages (room_id, body) values ($1,'21')", [main]));
+
+// ---- เรือ
+await ok("anon ดูสถานะเรือได้", () => as(null, "select status from ferry_reports"));
+await ok("นักเรียนแจ้งเรือได้", () => as("a", "insert into ferry_reports (status) values ('queue')"));
+await denied("แจ้งเรือซ้ำใน 5 นาทีไม่ได้", () => as("a", "insert into ferry_reports (status) values ('normal')"));
+await denied("คนนอกแจ้งเรือไม่ได้", () => as("x", "insert into ferry_reports (status) values ('normal')"));
+await denied("ดูว่าใครแจ้งเรือไม่ได้", () => as("b", "select created_by from ferry_reports"));
+
+await ok("chat_messages อยู่ใน realtime", async () => (await db.query("select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='chat_messages'")).rows.length === 1);
+
+console.log(`\n${pass} ผ่าน, ${fail} ไม่ผ่าน`);
+process.exit(fail ? 1 : 0);
