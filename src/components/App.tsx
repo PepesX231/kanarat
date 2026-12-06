@@ -3,14 +3,17 @@
 import { useEffect, useState } from "react";
 import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
 import AirCard from "./AirCard";
+import ChatView from "./ChatView";
 import ClassPicker from "./ClassPicker";
+import CrowdView from "./CrowdView";
 import FerryCard from "./FerryCard";
 import FreeRooms from "./FreeRooms";
 import NowCard from "./NowCard";
 import TeacherFinder from "./TeacherFinder";
+import WeatherCard from "./WeatherCard";
 import WeekView from "./WeekView";
 
-type Tab = "me" | "teacher" | "rooms";
+type Tab = "me" | "map" | "chat" | "teacher" | "rooms";
 const CLASS_KEY = "kanarat-class";
 
 export default function App() {
@@ -44,7 +47,7 @@ export default function App() {
       <header className="sticky top-0 z-10 flex items-center justify-between bg-blue-900 px-4 py-3 text-white">
         <div>
           <p className="text-lg font-bold leading-tight">คณะราษฎร์วันนี้</p>
-          <p className="text-xs text-blue-200">ตารางเรียน · ฝุ่น · เรือข้ามฟาก</p>
+          <p className="text-xs text-blue-200">ตารางเรียน · ฝน · ฝุ่น · คนแน่น · แชท</p>
         </div>
         {cls && (
           <button
@@ -65,10 +68,15 @@ export default function App() {
         ) : tab === "me" && cls ? (
           <>
             <NowCard cls={cls} now={now} />
+            <WeatherCard cls={cls} now={now} />
             <AirCard cls={cls} now={now} />
             <FerryCard />
             <WeekView cls={cls} now={now} />
           </>
+        ) : tab === "map" ? (
+          <CrowdView cls={cls} now={now} />
+        ) : tab === "chat" ? (
+          <ChatView />
         ) : tab === "teacher" ? (
           <TeacherFinder now={now} />
         ) : (
@@ -88,6 +96,8 @@ export default function App() {
         {(
           [
             ["me", "📅", "ห้องฉัน"],
+            ["map", "🗺️", "แผนที่ 3D"],
+            ["chat", "💬", "แชท"],
             ["teacher", "🔎", "หาครู"],
             ["rooms", "🚪", "ห้องว่าง"],
           ] as const

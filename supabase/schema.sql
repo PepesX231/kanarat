@@ -45,3 +45,207 @@ create policy ferry_insert on public.ferry_reports for insert to authenticated
 revoke all on public.ferry_reports from anon, authenticated;
 grant select (id, status, note, created_at) on public.ferry_reports to anon, authenticated;
 grant insert (status, note) on public.ferry_reports to authenticated;
+
+-- =====================================================================
+-- แชท: ห้องรวมทั้งโรงเรียน + ห้องที่นักเรียนสร้างเอง (แบบ Discord)
+-- เข้าได้เฉพาะอีเมล @kanarat.ac.th · ชื่อที่โชว์ดึงจากบัญชี Google (ปลอมชื่อคนอื่นไม่ได้)
+-- ข้อความที่โดนรายงาน 3 คนขึ้นไปจะถูกซ่อนเอง ไม่ต้องมีแอดมินคอยเฝ้า
+-- =====================================================================
+
+create table if not exists public.chat_rooms (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (char_length(btrim(name)) between 2 and 40),
+  topic       text check (char_length(topic) <= 80),
+  kind        text not null check (kind in ('school', 'public', 'private')),
+  invite_code text unique,
+  created_by  uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.chat_members (
+  room_id   uuid not null references public.chat_rooms (id) on delete cascade,
+  user_id   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+
+create table if not exists public.chat_messages (
+  id          bigint generated always as identity primary key,
+  room_id     uuid not null references public.chat_rooms (id) on delete cascade,
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  author_name text not null default '',
+  body        text not null check (char_length(btrim(body)) between 1 and 500),
+  hidden      boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+create index if not exists chat_messages_room on public.chat_messages (room_id, id desc);
+create index if not exists chat_messages_user on public.chat_messages (user_id, created_at desc);
+
+create table if not exists public.chat_reports (
+  message_id bigint not null references public.chat_messages (id) on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+
+-- ห้องเริ่มต้น
+insert into public.chat_rooms (name, topic, kind)
+select * from (values
+  ('ห้องรวมทั้งโรงเรียน', 'คุยกันได้ทุกคน สุภาพ ๆ นะ', 'school'),
+  ('ถามการบ้าน / ติวกัน', 'ไม่เข้าใจตรงไหนถามได้', 'school'),
+  ('ของหาย-เจอของ', 'ลืมอะไรไว้ หรือเก็บของได้ บอกตรงนี้', 'school'),
+  ('เรือ / การเดินทาง', 'เรือ รถ ฝน น้ำขึ้น', 'school')
+) as v(name, topic, kind)
+where not exists (select 1 from public.chat_rooms where kind = 'school');
+
+-- ตัวช่วย (security definer = อ่านข้ามสิทธิ์เพื่อเช็กเท่านั้น)
+create or replace function public.can_see_room(r uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.is_school_user() and exists (
+    select 1 from public.chat_rooms c
+    where c.id = r and (c.kind in ('school', 'public')
+      or exists (select 1 from public.chat_members m where m.room_id = r and m.user_id = auth.uid())))
+$$;
+
+create or replace function public.my_recent_messages(window_interval interval)
+returns integer language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.chat_messages
+  where user_id = auth.uid() and created_at > now() - window_interval
+$$;
+
+create or replace function public.my_recent_rooms(window_interval interval)
+returns integer language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.chat_rooms
+  where created_by = auth.uid() and created_at > now() - window_interval
+$$;
+
+-- ใส่ชื่อจริงจากบัญชี Google ให้เอง (ผู้ใช้ส่งชื่อมาเองไม่ได้)
+create or replace function public.chat_set_author()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  new.author_name := coalesce(
+    (select coalesce(raw_user_meta_data ->> 'full_name', raw_user_meta_data ->> 'name', split_part(email, '@', 1))
+     from auth.users where id = auth.uid()), 'นักเรียน');
+  new.user_id := auth.uid();
+  new.hidden := false;
+  return new;
+end $$;
+drop trigger if exists chat_set_author on public.chat_messages;
+create trigger chat_set_author before insert on public.chat_messages
+  for each row execute function public.chat_set_author();
+
+-- ห้องส่วนตัวได้รหัสเชิญอัตโนมัติ คนสร้างเป็นสมาชิกทันที
+create or replace function public.chat_room_created()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind = 'private' then
+    new.invite_code := upper(substr(md5(gen_random_uuid()::text), 1, 6));
+  else
+    new.invite_code := null;
+  end if;
+  new.created_by := auth.uid();
+  return new;
+end $$;
+drop trigger if exists chat_room_created on public.chat_rooms;
+create trigger chat_room_created before insert on public.chat_rooms
+  for each row execute function public.chat_room_created();
+
+create or replace function public.chat_room_add_owner()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.created_by is not null then
+    insert into public.chat_members (room_id, user_id) values (new.id, new.created_by) on conflict do nothing;
+  end if;
+  return null;
+end $$;
+drop trigger if exists chat_room_add_owner on public.chat_rooms;
+create trigger chat_room_add_owner after insert on public.chat_rooms
+  for each row execute function public.chat_room_add_owner();
+
+-- เข้าห้องส่วนตัวด้วยรหัสเชิญ
+create or replace function public.join_room(code text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare rid uuid;
+begin
+  if not public.is_school_user() then raise exception 'ต้องใช้อีเมลโรงเรียน'; end if;
+  select id into rid from public.chat_rooms where invite_code = upper(btrim(code));
+  if rid is null then raise exception 'ไม่พบห้องจากรหัสนี้'; end if;
+  insert into public.chat_members (room_id, user_id) values (rid, auth.uid()) on conflict do nothing;
+  return rid;
+end $$;
+
+-- รายงานครบ 3 คน ซ่อนข้อความเอง
+create or replace function public.chat_report_added()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.chat_messages set hidden = true
+  where id = new.message_id and (select count(*) from public.chat_reports where message_id = new.message_id) >= 3;
+  return null;
+end $$;
+drop trigger if exists chat_report_added on public.chat_reports;
+create trigger chat_report_added after insert on public.chat_reports
+  for each row execute function public.chat_report_added();
+
+alter table public.chat_rooms enable row level security;
+alter table public.chat_members enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.chat_reports enable row level security;
+
+drop policy if exists rooms_select on public.chat_rooms;
+create policy rooms_select on public.chat_rooms for select to authenticated using (public.can_see_room(id));
+-- สร้างห้องผ่านฟังก์ชันนี้เท่านั้น (วันละไม่เกิน 3 ห้องต่อคน)
+drop policy if exists rooms_insert on public.chat_rooms;
+create or replace function public.create_room(room_name text, room_topic text, is_private boolean)
+returns table (id uuid, invite_code text) language plpgsql security definer set search_path = public as $$
+declare r public.chat_rooms;
+begin
+  if not public.is_school_user() then raise exception 'ต้องใช้อีเมลโรงเรียน'; end if;
+  if public.my_recent_rooms(interval '1 day') >= 3 then raise exception 'สร้างห้องได้วันละ 3 ห้อง'; end if;
+  insert into public.chat_rooms (name, topic, kind)
+  values (btrim(room_name), nullif(btrim(room_topic), ''), case when is_private then 'private' else 'public' end)
+  returning * into r;
+  return query select r.id, r.invite_code;
+end $$;
+drop policy if exists rooms_delete on public.chat_rooms;
+create policy rooms_delete on public.chat_rooms for delete to authenticated
+  using (created_by = auth.uid() and kind <> 'school');
+
+drop policy if exists members_select on public.chat_members;
+create policy members_select on public.chat_members for select to authenticated using (user_id = auth.uid());
+drop policy if exists members_delete on public.chat_members;
+create policy members_delete on public.chat_members for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists messages_select on public.chat_messages;
+create policy messages_select on public.chat_messages for select to authenticated
+  using (not hidden and public.can_see_room(room_id));
+-- ส่งได้ 1 ข้อความต่อ 2 วินาที และไม่เกิน 20 ข้อความต่อนาที
+drop policy if exists messages_insert on public.chat_messages;
+create policy messages_insert on public.chat_messages for insert to authenticated
+  with check (public.can_see_room(room_id)
+              and public.my_recent_messages(interval '2 seconds') = 0
+              and public.my_recent_messages(interval '1 minute') < 20);
+drop policy if exists messages_delete on public.chat_messages;
+create policy messages_delete on public.chat_messages for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists reports_insert on public.chat_reports;
+create policy reports_insert on public.chat_reports for insert to authenticated
+  with check (public.is_school_user() and user_id = auth.uid()
+              and exists (select 1 from public.chat_messages m where m.id = message_id and public.can_see_room(m.room_id)));
+
+revoke all on public.chat_rooms, public.chat_members, public.chat_messages, public.chat_reports from anon, authenticated;
+grant select (id, name, topic, kind, invite_code, created_by, created_at) on public.chat_rooms to authenticated;
+grant delete on public.chat_rooms to authenticated;
+grant select, delete on public.chat_members to authenticated;
+-- realtime ต้องอ่านได้ทุกคอลัมน์ (ข้อความที่ถูกซ่อน RLS กรองออกให้แล้ว)
+grant select on public.chat_messages to authenticated;
+grant insert (room_id, body) on public.chat_messages to authenticated;
+grant delete on public.chat_messages to authenticated;
+grant insert (message_id) on public.chat_reports to authenticated;
+grant execute on function public.join_room(text) to authenticated;
+grant execute on function public.create_room(text, text, boolean) to authenticated;
+revoke execute on function public.create_room(text, text, boolean), public.join_room(text) from anon;
+
+-- ส่งข้อความใหม่แบบเรียลไทม์ (ยังเคารพกฎ RLS ข้างบน)
+do $$ begin
+  alter publication supabase_realtime add table public.chat_messages;
+exception when duplicate_object then null; end $$;

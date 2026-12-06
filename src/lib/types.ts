@@ -19,3 +19,21 @@ export type FerryReport = {
 export function isSchoolEmail(email: string | null | undefined): boolean {
   return !!email && email.toLowerCase().endsWith("@" + SCHOOL_DOMAIN);
 }
+
+export type ChatRoom = {
+  id: string;
+  name: string;
+  topic: string | null;
+  kind: "school" | "public" | "private";
+  invite_code: string | null;
+  created_by: string | null;
+};
+
+export type ChatMessage = {
+  id: number;
+  room_id: string;
+  user_id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+};

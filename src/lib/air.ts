@@ -1,5 +1,5 @@
 // ค่าฝุ่น PM2.5 จากสถานีกรมควบคุมมลพิษ (Air4Thai) ที่ใกล้โรงเรียนที่สุด
-export const SCHOOL_LOCATION = { lat: 14.003, lon: 100.529 }; // ต.บ้านกลาง อ.เมืองปทุมธานี (ประมาณ)
+export const SCHOOL_LOCATION = { lat: 14.0197, lon: 100.5381 }; // ตำแหน่งโรงเรียนบน Google Maps (2G9Q+V7C)
 
 export type AirLevel = { key: "blue" | "green" | "yellow" | "orange" | "red"; label: string; advice: string };
 

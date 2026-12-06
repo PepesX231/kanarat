@@ -1,11 +1,11 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { SCHOOL_DOMAIN, type FerryReport, type FerryStatus } from "./types";
+import { SCHOOL_DOMAIN, type ChatMessage, type ChatRoom, type FerryReport, type FerryStatus } from "./types";
 
 export type AuthUser = { id: string; email: string; name: string };
 
-/** ส่วนที่ต้องใช้ฐานข้อมูลกลาง: มีแค่รายงานสถานะเรือ (ตารางเรียน/ฝุ่น ดึงอัตโนมัติ) */
+/** ส่วนที่ต้องใช้ฐานข้อมูลกลาง: รายงานสถานะเรือ + แชท (ตารางเรียน/ฝุ่น/อากาศ ดึงอัตโนมัติ) */
 export interface Backend {
   mode: "demo" | "live";
   getUser(): Promise<AuthUser | null>;
@@ -14,12 +14,22 @@ export interface Backend {
   signOut(): Promise<void>;
   listFerry(sinceIso: string): Promise<FerryReport[]>;
   addFerry(status: FerryStatus, note: string): Promise<void>;
+  listRooms(): Promise<ChatRoom[]>;
+  createRoom(name: string, topic: string, isPrivate: boolean): Promise<string>;
+  joinRoom(code: string): Promise<string>;
+  leaveRoom(roomId: string): Promise<void>;
+  listMessages(roomId: string): Promise<ChatMessage[]>;
+  sendMessage(roomId: string, body: string): Promise<void>;
+  deleteMessage(id: number): Promise<void>;
+  reportMessage(id: number): Promise<void>;
+  /** ข้อความใหม่แบบเรียลไทม์ คืนฟังก์ชันเลิกฟัง */
+  subscribeRoom(roomId: string, onMessage: (m: ChatMessage) => void): () => void;
 }
 
 function friendlyError(error: { message: string; code?: string } | null): Error | null {
   if (!error) return null;
   if (error.code === "42501" || /row-level security/i.test(error.message)) {
-    return new Error("แจ้งได้ 5 นาทีครั้งเดียว และต้องใช้อีเมลโรงเรียน");
+    return new Error("ทำไม่ได้ตอนนี้: ต้องใช้อีเมลโรงเรียน และอย่าส่งถี่เกินไป");
   }
   return new Error(error.message);
 }
@@ -75,12 +85,91 @@ class SupabaseBackend implements Backend {
     const { error } = await this.sb.from("ferry_reports").insert({ status, note: note.trim() || null });
     if (error) throw friendlyError(error);
   }
+
+  async listRooms() {
+    const { data, error } = await this.sb
+      .from("chat_rooms")
+      .select("id, name, topic, kind, invite_code, created_by")
+      .order("created_at", { ascending: true })
+      .limit(200);
+    if (error) throw friendlyError(error);
+    return (data ?? []) as ChatRoom[];
+  }
+
+  async createRoom(name: string, topic: string, isPrivate: boolean) {
+    const { data, error } = await this.sb.rpc("create_room", { room_name: name, room_topic: topic, is_private: isPrivate });
+    if (error) throw friendlyError(error);
+    return (data as { id: string }[])[0].id;
+  }
+
+  async joinRoom(code: string) {
+    const { data, error } = await this.sb.rpc("join_room", { code });
+    if (error) throw friendlyError(error);
+    return data as string;
+  }
+
+  async leaveRoom(roomId: string) {
+    const u = await this.getUser();
+    const { error } = await this.sb.from("chat_members").delete().eq("room_id", roomId).eq("user_id", u?.id ?? "");
+    if (error) throw friendlyError(error);
+  }
+
+  async listMessages(roomId: string) {
+    const { data, error } = await this.sb
+      .from("chat_messages")
+      .select("id, room_id, user_id, author_name, body, created_at")
+      .eq("room_id", roomId)
+      .order("id", { ascending: false })
+      .limit(60);
+    if (error) throw friendlyError(error);
+    return ((data ?? []) as ChatMessage[]).reverse();
+  }
+
+  async sendMessage(roomId: string, body: string) {
+    const { error } = await this.sb.from("chat_messages").insert({ room_id: roomId, body: body.trim() });
+    if (error) throw friendlyError(error);
+  }
+
+  async deleteMessage(id: number) {
+    const { error } = await this.sb.from("chat_messages").delete().eq("id", id);
+    if (error) throw friendlyError(error);
+  }
+
+  async reportMessage(id: number) {
+    const { error } = await this.sb.from("chat_reports").insert({ message_id: id });
+    if (error && error.code !== "23505") throw friendlyError(error);
+  }
+
+  subscribeRoom(roomId: string, onMessage: (m: ChatMessage) => void) {
+    const ch = this.sb
+      .channel(`room-${roomId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, (p) =>
+        onMessage(p.new as ChatMessage),
+      )
+      .subscribe();
+    return () => {
+      void this.sb.removeChannel(ch);
+    };
+  }
 }
 
 /* โหมดทดลอง: เก็บในเบราว์เซอร์เครื่องนี้ ใช้ดูหน้าตาก่อนต่อ Supabase */
 const DEMO_KEY = "kanarat-hub-demo-v2";
 const DEMO_USER: AuthUser = { id: "demo-user", email: "demo@" + SCHOOL_DOMAIN, name: "นักเรียนทดลอง" };
-type DemoDb = { signedIn: boolean; ferry: FerryReport[]; lastReport?: number };
+type DemoDb = {
+  signedIn: boolean;
+  ferry: FerryReport[];
+  lastReport?: number;
+  rooms?: ChatRoom[];
+  joined?: string[];
+  messages?: ChatMessage[];
+};
+const DEMO_ROOMS: ChatRoom[] = [
+  { id: "r-school", name: "ห้องรวมทั้งโรงเรียน", topic: "คุยกันได้ทุกคน สุภาพ ๆ นะ", kind: "school", invite_code: null, created_by: null },
+  { id: "r-hw", name: "ถามการบ้าน / ติวกัน", topic: "ไม่เข้าใจตรงไหนถามได้", kind: "school", invite_code: null, created_by: null },
+  { id: "r-lost", name: "ของหาย-เจอของ", topic: "ลืมอะไรไว้ หรือเก็บของได้ บอกตรงนี้", kind: "school", invite_code: null, created_by: null },
+  { id: "r-boat", name: "เรือ / การเดินทาง", topic: "เรือ รถ ฝน น้ำขึ้น", kind: "school", invite_code: null, created_by: null },
+];
 
 class DemoBackend implements Backend {
   mode = "demo" as const;
@@ -149,6 +238,102 @@ class DemoBackend implements Backend {
     db.ferry.unshift({ id: crypto.randomUUID(), status, note: note.trim() || null, created_at: new Date().toISOString() });
     db.lastReport = Date.now();
     this.save(db);
+  }
+
+  // ---- แชท (โหมดทดลอง: แชร์กันได้แค่แท็บในเครื่องเดียว) ----
+  private bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("kanarat-chat-demo") : null;
+
+  private chat(db = this.load()) {
+    db.rooms ??= [...DEMO_ROOMS];
+    db.joined ??= [];
+    db.messages ??= [
+      {
+        id: 1, room_id: "r-school", user_id: "demo-bot", author_name: "ระบบ (โหมดทดลอง)",
+        body: "นี่คือโหมดทดลอง ข้อความเก็บในเครื่องนี้เท่านั้น ลองเปิดอีกแท็บแล้วพิมพ์คุยกันดู", created_at: new Date().toISOString(),
+      },
+    ];
+    return db as Required<DemoDb>;
+  }
+
+  private requireUser(db: DemoDb) {
+    if (!db.signedIn) throw new Error("ล็อกอินด้วยอีเมลโรงเรียนก่อน");
+  }
+
+  async listRooms() {
+    const db = this.chat();
+    return db.rooms.filter((r) => r.kind !== "private" || db.joined.includes(r.id));
+  }
+
+  async createRoom(name: string, topic: string, isPrivate: boolean) {
+    const db = this.chat();
+    this.requireUser(db);
+    const room: ChatRoom = {
+      id: crypto.randomUUID(), name: name.trim(), topic: topic.trim() || null, kind: isPrivate ? "private" : "public",
+      invite_code: isPrivate ? Math.random().toString(36).slice(2, 8).toUpperCase() : null, created_by: DEMO_USER.id,
+    };
+    db.rooms.push(room);
+    db.joined.push(room.id);
+    this.save(db);
+    return room.id;
+  }
+
+  async joinRoom(code: string) {
+    const db = this.chat();
+    this.requireUser(db);
+    const room = db.rooms.find((r) => r.invite_code === code.trim().toUpperCase());
+    if (!room) throw new Error("ไม่พบห้องจากรหัสนี้");
+    if (!db.joined.includes(room.id)) db.joined.push(room.id);
+    this.save(db);
+    return room.id;
+  }
+
+  async leaveRoom(roomId: string) {
+    const db = this.chat();
+    db.joined = db.joined.filter((j) => j !== roomId);
+    this.save(db);
+  }
+
+  async listMessages(roomId: string) {
+    return this.chat().messages.filter((m) => m.room_id === roomId).slice(-60);
+  }
+
+  async sendMessage(roomId: string, body: string) {
+    const db = this.chat();
+    this.requireUser(db);
+    const mine = db.messages.filter((m) => m.user_id === DEMO_USER.id);
+    if (mine.length && Date.now() - Date.parse(mine[mine.length - 1].created_at) < 2000) throw new Error("ส่งถี่เกินไป รอแป๊บนึง");
+    const m: ChatMessage = {
+      id: Date.now(), room_id: roomId, user_id: DEMO_USER.id, author_name: DEMO_USER.name, body: body.trim().slice(0, 500),
+      created_at: new Date().toISOString(),
+    };
+    db.messages.push(m);
+    db.messages = db.messages.slice(-500);
+    this.save(db);
+    this.bc?.postMessage(m);
+    this.local.forEach((cb) => cb(m));
+  }
+
+  async deleteMessage(id: number) {
+    const db = this.chat();
+    db.messages = db.messages.filter((m) => !(m.id === id && m.user_id === DEMO_USER.id));
+    this.save(db);
+  }
+
+  async reportMessage() {
+    /* โหมดทดลองไม่มีคนอื่นมารายงานด้วย */
+  }
+
+  private local = new Set<(m: ChatMessage) => void>();
+
+  subscribeRoom(roomId: string, onMessage: (m: ChatMessage) => void) {
+    const cb = (m: ChatMessage) => m.room_id === roomId && onMessage(m);
+    const onBc = (e: MessageEvent<ChatMessage>) => cb(e.data);
+    this.local.add(cb);
+    this.bc?.addEventListener("message", onBc);
+    return () => {
+      this.local.delete(cb);
+      this.bc?.removeEventListener("message", onBc);
+    };
   }
 }
 
