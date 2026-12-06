@@ -131,7 +131,7 @@ const STAIR_LINKS: Record<string, string[]> = {
   "4-0": ["s4"], "4-1": ["s4"],
   "3-0": ["sw", "ca"], "3-1": ["se", "ca"],
 };
-const SIDE = ["ฝั่งบน", "ฝั่งล่าง"];
+const SIDE = ["ฝั่งแม่น้ำ", "ฝั่งประตูหน้า"];
 const SIDE_X = ["ฝั่งซ้าย", "ฝั่งขวา"];
 
 function roomPos(b: Building, idx: number): [number, number] {
@@ -394,16 +394,49 @@ export function edgeLoads(m: Moment): EdgeLoad[] {
     .sort((a, b) => b.rate - a.rate);
 }
 
-/** รวมจุดที่ชื่อเดียวกัน (เช่น บันไดชั้น 1-2, 2-3) เอาค่าที่แน่นสุด */
-export function hotspots(loads: EdgeLoad[], limit = 6) {
-  const byName = new Map<string, EdgeLoad>();
+export type Hotspot = EdgeLoad & { floors: [number, number] | null };
+
+/** รวมจุดที่ชื่อเดียวกัน (เช่น บันไดชั้น 1-2, 2-3) เอาค่าที่แน่นสุด และบอกว่าแน่นช่วงชั้นไหน */
+export function hotspots(loads: EdgeLoad[], limit = 6): Hotspot[] {
+  const byName = new Map<string, Hotspot>();
   for (const l of loads) {
     const name = l.edge.name.replace(/ \(ชั้น \d-\d\)/, "").replace(/ ชั้น \d$/, "");
     const cur = byName.get(name);
-    if (!cur || l.rate > cur.rate) byName.set(name, { ...l, edge: { ...l.edge, name } });
+    const fa = nodes.get(l.edge.a)!.floor, fb = nodes.get(l.edge.b)!.floor;
+    let floors = cur?.floors ?? null;
+    if (l.level >= 2 && Math.min(fa, fb) >= 1) {
+      const lo = Math.min(fa, fb), hi = Math.max(fa, fb);
+      floors = floors ? [Math.min(floors[0], lo), Math.max(floors[1], hi)] : [lo, hi];
+    }
+    if (!cur || l.rate > cur.rate) byName.set(name, { ...l, edge: { ...l.edge, name }, floors });
+    else cur.floors = floors;
   }
   return [...byName.values()].filter((l) => l.level >= 2).sort((a, b) => b.rate - a.rate).slice(0, limit);
 }
+
+export type FloorLoad = { building: string; floor: number; level: Level; people: number; rate: number; worst: string };
+
+/** ความแน่นของแต่ละชั้นในแต่ละอาคาร (ดูจากระเบียงชั้นนั้น + บันไดที่ขึ้นลงชั้นนั้น) */
+export function floorLoads(loads: EdgeLoad[]) {
+  const out = new Map<string, FloorLoad>();
+  for (const l of loads) {
+    if (l.edge.kind !== "corridor" && l.edge.kind !== "stair") continue;
+    const building = l.edge.a.split("-")[0];
+    const fl = new Set([nodes.get(l.edge.a)!.floor, nodes.get(l.edge.b)!.floor]);
+    for (const floor of fl) {
+      if (floor < 1) continue;
+      const key = `${building}-${floor}`;
+      const cur = out.get(key);
+      if (!cur || l.rate > cur.rate) {
+        const worst = l.edge.kind === "stair" ? l.edge.name.replace(/^บันไดอาคาร \S+ /, "บันได").replace(/ \(ชั้น.*\)$/, "") : "ระเบียง";
+        out.set(key, { building, floor, level: l.level, people: Math.round(l.people), rate: l.rate, worst });
+      }
+    }
+  }
+  return out;
+}
+
+export const BUILDING_OF = BUILDING_BY_ID;
 
 /** เวลาเดินโดยประมาณ (นาที) ช้าลงตามความแน่น */
 export function walkMinutes(path: ReturnType<typeof route>, loads: Map<string, EdgeLoad>) {
