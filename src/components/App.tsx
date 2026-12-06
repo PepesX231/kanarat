@@ -1,166 +1,109 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { getBackend, type AuthUser } from "@/lib/backend";
-import { isSchoolEmail, SCHOOL_DOMAIN, type Profile } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
+import AirCard from "./AirCard";
 import ClassPicker from "./ClassPicker";
 import FerryCard from "./FerryCard";
-import TaskBoard from "./TaskBoard";
+import FreeRooms from "./FreeRooms";
+import NowCard from "./NowCard";
+import TeacherFinder from "./TeacherFinder";
+import WeekView from "./WeekView";
 
-type Phase =
-  | { kind: "loading" }
-  | { kind: "signedOut" }
-  | { kind: "wrongDomain"; email: string }
-  | { kind: "ready"; user: AuthUser; profile: Profile };
+type Tab = "me" | "teacher" | "rooms";
+const CLASS_KEY = "kanarat-class";
 
 export default function App() {
-  const [phase, setPhase] = useState<Phase>({ kind: "loading" });
-  const [error, setError] = useState<string | null>(null);
-  const [demo, setDemo] = useState(false);
-  const [changingClass, setChangingClass] = useState(false);
-
-  const refresh = useCallback(async () => {
-    const backend = getBackend();
-    setDemo(backend.mode === "demo");
-    try {
-      const user = await backend.getUser();
-      if (!user) return setPhase({ kind: "signedOut" });
-      if (!isSchoolEmail(user.email)) return setPhase({ kind: "wrongDomain", email: user.email });
-      const profile = await backend.getOrCreateProfile(user);
-      setPhase({ kind: "ready", user, profile });
-    } catch (e) {
-      setError((e as Error).message);
-      setPhase({ kind: "signedOut" });
-    }
-  }, []);
+  const [mounted, setMounted] = useState(false);
+  const [classId, setClassId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [tab, setTab] = useState<Tab>("me");
+  // เวลาจริงอ่านหลังเปิดหน้าเท่านั้น (ตอน build ไม่มี "ตอนนี้")
+  const [now, setNow] = useState({ dayIndex: 0, minutes: 0 });
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- โหลดสถานะล็อกอินครั้งแรกจากเบราว์เซอร์
-    refresh();
-    return getBackend().onAuthChange(() => {
-      refresh();
-    });
-  }, [refresh]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- อ่านห้องที่เลือกไว้และเวลาจากเครื่องนี้หลังเปิดหน้า
+    setClassId(localStorage.getItem(CLASS_KEY));
+    setNow(bangkokNow());
+    setMounted(true);
+    const t = setInterval(() => setNow(bangkokNow()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
-  const signIn = async () => {
-    setError(null);
-    try {
-      await getBackend().signIn();
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  const choose = (id: string) => {
+    localStorage.setItem(CLASS_KEY, id);
+    setClassId(id);
+    setPicking(false);
   };
 
-  const signOut = async () => {
-    await getBackend().signOut();
-    setChangingClass(false);
-    refresh();
-  };
-
-  const chooseClass = async (classroom: string) => {
-    if (phase.kind !== "ready") return;
-    await getBackend().setClassroom(phase.user.id, classroom);
-    setChangingClass(false);
-    setPhase({ ...phase, profile: { ...phase.profile, classroom } });
-  };
+  const cls = findClass(classId);
+  const updated = TIMETABLE.source?.checkedAt ?? TIMETABLE.generatedAt;
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col">
-      {demo && (
-        <div className="bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">
-          โหมดทดลอง: ข้อมูลเก็บในเครื่องนี้เครื่องเดียว ยังไม่แชร์กับเพื่อน
+    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col pb-20">
+      <header className="sticky top-0 z-10 flex items-center justify-between bg-blue-900 px-4 py-3 text-white">
+        <div>
+          <p className="text-lg font-bold leading-tight">คณะราษฎร์วันนี้</p>
+          <p className="text-xs text-blue-200">ตารางเรียน · ฝุ่น · เรือข้ามฟาก</p>
         </div>
-      )}
-
-      {phase.kind === "loading" && <p className="p-8 text-center text-slate-500">กำลังโหลด…</p>}
-
-      {phase.kind === "signedOut" && <Login onSignIn={signIn} error={error} />}
-
-      {phase.kind === "wrongDomain" && (
-        <div className="m-4 rounded-2xl border border-rose-200 bg-white p-6 text-center">
-          <p className="font-semibold">ใช้ได้เฉพาะอีเมลโรงเรียน</p>
-          <p className="mt-2 text-sm text-slate-600">
-            บัญชี {phase.email} ไม่ใช่ @{SCHOOL_DOMAIN}
-          </p>
-          <button onClick={signOut} className="mt-4 rounded-xl bg-blue-900 px-4 py-2 text-white">
-            เปลี่ยนบัญชี
+        {cls && (
+          <button
+            onClick={() => setPicking(true)}
+            className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold"
+            aria-label="เปลี่ยนห้อง"
+          >
+            ม.{cls.id} ▾
           </button>
-        </div>
-      )}
+        )}
+      </header>
 
-      {phase.kind === "ready" && (
-        <>
-          <header className="sticky top-0 z-10 flex items-center justify-between bg-blue-900 px-4 py-3 text-white">
-            <div>
-              <p className="text-lg font-bold leading-tight">ห้องเราส่งอะไร</p>
-              <p className="text-xs text-blue-200">{phase.profile.display_name}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              {phase.profile.classroom && (
-                <button
-                  onClick={() => setChangingClass(true)}
-                  className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold"
-                  aria-label="เปลี่ยนห้อง"
-                >
-                  ม.{phase.profile.classroom} ▾
-                </button>
-              )}
-              <button onClick={signOut} className="text-xs text-blue-200 underline">
-                ออก
-              </button>
-            </div>
-          </header>
+      <main className="flex flex-col gap-4 p-4">
+        {!mounted ? (
+          <p className="p-8 text-center text-slate-500">กำลังโหลด…</p>
+        ) : tab === "me" && (!cls || picking) ? (
+          <ClassPicker current={cls?.id ?? null} onPick={choose} onCancel={cls ? () => setPicking(false) : undefined} />
+        ) : tab === "me" && cls ? (
+          <>
+            <NowCard cls={cls} now={now} />
+            <AirCard cls={cls} now={now} />
+            <FerryCard />
+            <WeekView cls={cls} now={now} />
+          </>
+        ) : tab === "teacher" ? (
+          <TeacherFinder now={now} />
+        ) : (
+          <FreeRooms now={now} />
+        )}
+      </main>
 
-          <main className="flex flex-col gap-4 p-4">
-            {!phase.profile.classroom || changingClass ? (
-              <ClassPicker
-                current={phase.profile.classroom}
-                onPick={chooseClass}
-                onCancel={phase.profile.classroom ? () => setChangingClass(false) : undefined}
-              />
-            ) : (
-              <>
-                <FerryCard />
-                <TaskBoard classroom={phase.profile.classroom} userId={phase.user.id} />
-              </>
-            )}
-          </main>
+      <footer className="px-4 pb-4 text-center text-[11px] leading-relaxed text-slate-400">
+        โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน
+        <br />
+        ตารางเรียนอ่านอัตโนมัติจากไฟล์บนเว็บโรงเรียน · ตรวจล่าสุด{" "}
+        {new Date(updated).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}
+        {TIMETABLE.source?.fileName && <> · {TIMETABLE.source.fileName}</>}
+      </footer>
 
-          <footer className="mt-auto px-4 pb-6 text-center text-[11px] text-slate-400">
-            โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน · ข้อมูลมาจากเพื่อน ๆ ช่วยกันใส่
-          </footer>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Login({ onSignIn, error }: { onSignIn: () => void; error: string | null }) {
-  return (
-    <div className="flex flex-1 flex-col justify-center gap-6 p-6">
-      <div>
-        <p className="text-sm font-semibold text-blue-800">สำหรับนักเรียนคณะราษฎร์ฯ</p>
-        <h1 className="mt-1 text-3xl font-bold leading-tight">
-          พรุ่งนี้ห้องเรา
-          <br />
-          ต้องส่งอะไร?
-        </h1>
-        <p className="mt-3 text-slate-600">
-          เพื่อนในห้องช่วยกันใส่การบ้านกับวันสอบ ใครเห็นว่าถูกก็กดยืนยัน
-          พร้อมดูว่าเรือข้ามฟากตอนนี้คิวยาวไหม
-        </p>
-      </div>
-      <button
-        onClick={onSignIn}
-        className="flex items-center justify-center gap-3 rounded-2xl bg-blue-900 px-5 py-4 text-lg font-semibold text-white shadow-lg shadow-blue-900/20 active:scale-[0.99]"
-      >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-base font-bold text-blue-900">
-          G
-        </span>
-        เข้าด้วยอีเมลโรงเรียน
-      </button>
-      <p className="-mt-3 text-center text-xs text-slate-500">ใช้ได้เฉพาะ @{SCHOOL_DOMAIN}</p>
-      {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+      <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md border-t border-slate-200 bg-white">
+        {(
+          [
+            ["me", "📅", "ห้องฉัน"],
+            ["teacher", "🔎", "หาครู"],
+            ["rooms", "🚪", "ห้องว่าง"],
+          ] as const
+        ).map(([key, icon, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`flex flex-1 flex-col items-center py-2 text-xs font-semibold ${
+              tab === key ? "text-blue-900" : "text-slate-400"
+            }`}
+          >
+            <span className="text-lg leading-none">{icon}</span>
+            {label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }
