@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { DAY_NAMES, freeRooms, periodIndexAt, TIMETABLE } from "@/lib/timetable";
+import { freeRooms, periodIndexAt, TIMETABLE } from "@/lib/timetable";
+import { DayStrip } from "./WeekView";
 
-// คาบเรียนปกติ 1-10 (ตำแหน่ง 2..11 ในตาราง)
+// คาบเรียนปกติ 1-10
 const PERIODS = TIMETABLE.periods.map((p, i) => ({ ...p, i })).filter((p) => /^\d+$/.test(p.key) && p.key !== "0");
 
 export default function FreeRooms({ now }: { now: { dayIndex: number; minutes: number } }) {
@@ -11,46 +12,31 @@ export default function FreeRooms({ now }: { now: { dayIndex: number; minutes: n
   const [day, setDay] = useState(now.dayIndex <= 4 ? now.dayIndex : 0);
   const [period, setPeriod] = useState(PERIODS.some((p) => p.i === nowIdx) ? nowIdx : PERIODS[0].i);
   const groups = freeRooms(day, period);
+  const total = groups.reduce((n, g) => n + g.rooms.length, 0);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-bold">ห้องว่าง</h2>
-      <p className="text-sm text-slate-600">ห้องที่ไม่มีคาบเรียนตามตาราง เหมาะหาที่ทำงานกลุ่มหรือนั่งอ่านหนังสือ</p>
-
-      <div className="mt-3 grid grid-cols-5 gap-1">
-        {DAY_NAMES.map((d, i) => (
-          <button
-            key={d}
-            onClick={() => setDay(i)}
-            className={`rounded-lg py-2 text-xs font-semibold ${day === i ? "bg-blue-900 text-white" : "bg-slate-100"}`}
-          >
-            {["จ.", "อ.", "พ.", "พฤ.", "ศ."][i]}
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
+    <div className="flex flex-col gap-3">
+      <DayStrip day={day} today={now.dayIndex <= 4 ? now.dayIndex : undefined} onPick={setDay} />
+      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
         {PERIODS.map((p) => (
           <button
             key={p.i}
             onClick={() => setPeriod(p.i)}
-            className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold ${
-              period === p.i ? "bg-blue-900 text-white" : "bg-slate-100"
-            }`}
+            className={`h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold tabular-nums ${period === p.i ? "bg-black text-white" : "bg-mist"}`}
           >
-            คาบ {p.key}
-            <span className="block font-mono text-[10px] font-normal opacity-70">{p.time.split("-")[0]}</span>
+            {p.time.split("-")[0]}
           </button>
         ))}
       </div>
 
-      <div className="mt-4 flex flex-col gap-3">
-        {groups.length === 0 && <p className="text-sm text-slate-500">คาบนี้ไม่มีห้องว่าง</p>}
+      <p className="mt-2 px-1 font-hand text-2xl">ว่าง {total} ห้อง</p>
+      <div className="flex flex-col gap-4">
         {groups.map((g) => (
           <div key={g.building}>
-            <p className="mb-1 text-xs font-bold text-slate-500">{g.building}</p>
+            <p className="mb-1.5 px-1 text-xs font-semibold text-black/50">{g.building}</p>
             <div className="flex flex-wrap gap-1.5">
               {g.rooms.map((r) => (
-                <span key={r} className="rounded-lg bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800">
+                <span key={r} className="rounded-full border-2 border-black px-3 py-1 text-sm font-semibold tabular-nums">
                   {r}
                 </span>
               ))}
@@ -58,9 +44,7 @@ export default function FreeRooms({ now }: { now: { dayIndex: number; minutes: n
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[11px] text-slate-400">
-        ดูจากตารางเรียนอย่างเดียว ห้องอาจถูกใช้สอบ ประชุม หรือล็อกอยู่
-      </p>
-    </section>
+      <p className="mt-2 px-1 text-xs text-black/45">ดูจากตารางเรียน ห้องอาจถูกใช้สอบ ประชุม หรือล็อก</p>
+    </div>
   );
 }

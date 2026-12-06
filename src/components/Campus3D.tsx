@@ -254,31 +254,61 @@ function windowTexture() {
   return t;
 }
 
-function fieldTexture(w: number, d: number) {
+/**
+ * ลานหน้าเสาธง: ลานปูนใต้โดม มีเส้นสนามฟุตซอล + สนามบาส ซ้อนกัน คำว่า "คณะราษฎร์" กลางลาน
+ * (ตามที่นักเรียนเล่า ยังไม่ได้เทียบรูปจริง) · courtY = ช่วงความลึกของสนามในลาน [เริ่ม, จบ] หน่วยเมตร
+ */
+function courtTexture(w: number, d: number, courtY: [number, number]) {
   const c = document.createElement("canvas");
   const k = 8;
   c.width = Math.round(w * k);
   c.height = Math.round(d * k);
   const g = c.getContext("2d")!;
-  const stripes = 10;
-  for (let i = 0; i < stripes; i++) {
-    g.fillStyle = i % 2 ? "#4fb562" : "#5cc26e";
-    g.fillRect(0, (i * c.height) / stripes, c.width, c.height / stripes + 1);
+  g.fillStyle = "#c9d2da";
+  g.fillRect(0, 0, c.width, c.height);
+  // พื้นสนามทาสี
+  const cx = c.width / 2;
+  const cy = ((courtY[0] + courtY[1]) / 2) * k;
+  const L = (courtY[1] - courtY[0]) * k;
+  const Wd = Math.min(22, w - 6) * k;
+  g.fillStyle = "#4f7fae";
+  g.fillRect(cx - Wd / 2 - 1.5 * k, cy - L / 2 - 1.5 * k, Wd + 3 * k, L + 3 * k);
+  g.fillStyle = "#3f6f9f";
+  g.fillRect(cx - Wd / 2, cy - L / 2, Wd, L);
+  // เส้นฟุตซอล (ขาว)
+  g.strokeStyle = "rgba(255,255,255,0.95)";
+  g.lineWidth = 0.14 * k;
+  g.strokeRect(cx - Wd / 2, cy - L / 2, Wd, L);
+  g.beginPath();
+  g.moveTo(cx - Wd / 2, cy);
+  g.lineTo(cx + Wd / 2, cy);
+  g.stroke();
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.arc(cx, cy + (s * L) / 2, 6 * k, s < 0 ? 0 : Math.PI, s < 0 ? Math.PI : Math.PI * 2);
+    g.stroke();
   }
-  g.strokeStyle = "rgba(255,255,255,0.9)";
-  g.lineWidth = 0.25 * k;
-  const m = 3 * k;
-  g.strokeRect(m, m, c.width - 2 * m, c.height - 2 * m);
-  g.beginPath();
-  g.moveTo(m, c.height / 2);
-  g.lineTo(c.width - m, c.height / 2);
-  g.stroke();
-  g.beginPath();
-  g.arc(c.width / 2, c.height / 2, 7 * k, 0, Math.PI * 2);
-  g.stroke();
-  for (const y of [m, c.height - m - 12 * k]) g.strokeRect(c.width / 2 - 14 * k, y, 28 * k, 12 * k);
+  // เส้นบาส (เหลือง) 28 x 15
+  const bl = Math.min(28, L / k - 4) * k;
+  const bw = 15 * k;
+  g.strokeStyle = "#ffd34d";
+  g.strokeRect(cx - bw / 2, cy - bl / 2, bw, bl);
+  for (const s of [-1, 1]) {
+    const by = cy + (s * bl) / 2;
+    g.strokeRect(cx - 2.45 * k, s < 0 ? by : by - 5.8 * k, 4.9 * k, 5.8 * k);
+    g.beginPath();
+    g.arc(cx, by - s * 1.6 * k, 6.75 * k, s < 0 ? 0.12 : Math.PI + 0.12, s < 0 ? Math.PI - 0.12 : Math.PI * 2 - 0.12);
+    g.stroke();
+  }
+  // คำว่า คณะราษฎร์ กลางลาน
+  g.fillStyle = "rgba(255,255,255,0.92)";
+  g.font = `700 ${4.2 * k}px "IBM Plex Sans Thai", "Noto Sans Thai", Tahoma, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("คณะราษฎร์", cx, cy + L / 4);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 
@@ -474,20 +504,65 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
 
     // ทางเดินปูพื้น
     for (const e of GRAPH.edges) {
-      if (e.kind !== "ground" || e.name.startsWith("สนาม")) continue;
+      if (e.kind !== "ground" || /^(สนาม|ลานเสาธง)/.test(e.name)) continue;
       const m = bar(v3(e.a).setY(0.02), v3(e.b).setY(0.02), e.width, 0.06, "#eee7d8", 1, true);
       m.receiveShadow = true;
       scene.add(m);
     }
 
-    // สนาม + เสาธง
+    // ลานหน้าเสาธง: ลานใต้โดม + สนามบาส/ฟุตซอล + เวที ด้านหน้าเปิดโล่งให้เสาธง
     {
       const [x0, y0, x1, y1] = SPOTS.field.rect;
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshLambertMaterial({ map: fieldTexture(x1 - x0, y1 - y0) }));
+      const fw = x1 - x0;
+      const fd = y1 - y0;
+      const domeY: [number, number] = [1, fd - 15]; // โดมคลุมส่วนหลัง เว้นหน้าเสาธง
+      const stageD = 8;
+      const f = new THREE.Mesh(
+        new THREE.PlaneGeometry(fw, fd),
+        new THREE.MeshLambertMaterial({ map: courtTexture(fw, fd, [domeY[0] + stageD + 2, domeY[1] - 1]) }),
+      );
       f.rotation.x = -Math.PI / 2;
       f.position.set(W((x0 + x1) / 2), 0.05, Z((y0 + y1) / 2));
       f.receiveShadow = true;
       scene.add(f);
+
+      // โดม: หลังคาโค้งโปร่งแสง + โครงเหล็ก + เสา
+      const span = fw - 4;
+      const len = domeY[1] - domeY[0];
+      const zMid = Z(y0 + (domeY[0] + domeY[1]) / 2);
+      const xMid = W((x0 + x1) / 2);
+      const postH = 6.5;
+      const rise = 0.38;
+      const shell = new THREE.Mesh(
+        new THREE.CylinderGeometry(span / 2, span / 2, len, 40, 1, true, -Math.PI / 2, Math.PI),
+        new THREE.MeshLambertMaterial({ color: "#e8eef4", transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      shell.rotation.x = -Math.PI / 2;
+      shell.scale.set(1, 1, rise);
+      shell.position.set(xMid, postH, zMid);
+      scene.add(shell);
+      const steel = new THREE.MeshLambertMaterial({ color: "#5b6b7c" });
+      const ribs = Math.max(4, Math.round(len / 7));
+      for (let i = 0; i <= ribs; i++) {
+        const z = zMid - len / 2 + (len * i) / ribs;
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(span / 2, 0.22, 6, 40, Math.PI), steel);
+        rib.scale.set(1, rise, 1);
+        rib.position.set(xMid, postH, z);
+        scene.add(rib);
+        for (const s of [-1, 1]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, postH, 0.5), steel);
+          post.position.set(xMid + (s * span) / 2, postH / 2, z);
+          post.castShadow = true;
+          scene.add(post);
+        }
+      }
+      for (const s of [-1, 1]) scene.add(box(0.35, 0.35, len, "#5b6b7c", { x: xMid + (s * span) / 2, y: postH, z: zMid }));
+
+      // เวทีท้ายลาน หันหน้าไปทางเสาธง
+      const sz = Z(y0 + domeY[0] + stageD / 2);
+      scene.add(box(Math.min(24, span - 6), 1.4, stageD, "#9a6b47", { x: xMid, z: sz }));
+      scene.add(box(Math.min(24, span - 6), 5, 0.5, "#1e293b", { x: xMid, y: 1.4, z: sz - stageD / 2 + 0.25 }));
+      scene.add(box(5, 0.7, 1.6, "#9a6b47", { x: xMid, z: sz + stageD / 2 + 0.8 }));
       const fp = nodePos("flag");
       scene.add(box(2.4, 0.6, 2.4, "#e5e7eb", { x: W(fp.x), z: Z(fp.y) }));
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 13, 8), new THREE.MeshLambertMaterial({ color: "#f8fafc" }));
@@ -726,21 +801,19 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
       scene.add(l);
     }
 
+    // ป้ายสถานที่: เหลือแค่ที่คนใช้หาทาง (ลด UI รก)
     for (const [spot, y, text] of [
-      [SPOTS.field, 1.5, "สนาม · เสาธง"],
-      [SPOTS.canteenA, 4.5, "โรงอาหาร"],
-      [SPOTS.canteenB, 4.5, "โรงอาหาร"],
-      [SPOTS.pier, 4, "⛴ ท่าเรือข้ามฟาก"],
-      [SPOTS.gate, 7.5, "🚪 ประตูหน้า"],
-      [SPOTS.sala, 8, "ศาลา"],
+      [SPOTS.field, 17, "ลานโดม · เสาธง"],
+      [SPOTS.pier, 4, "ท่าเรือ"],
+      [SPOTS.gate, 7.5, "ประตูหน้า"],
     ] as const) {
-      const l = makeLabel({ text, size: 11, bg: "rgba(255,255,255,0.85)", color: "#334155" });
+      const l = makeLabel({ text, size: 11, bg: "rgba(255,255,255,0.92)", color: "#000000" });
       l.position.set(W(spot.at[0]), y, Z(spot.at[1]));
       l.userData.prio = 1;
       sizeLabel(l, viewH);
       scene.add(l);
     }
-    const river = makeLabel({ text: "แม่น้ำเจ้าพระยา", sub: "ทิศตะวันตก", size: 12, color: "#075985", bg: "rgba(224,242,254,0.92)" });
+    const river = makeLabel({ text: "แม่น้ำเจ้าพระยา", size: 12, color: "#0a2a8f", bg: "rgba(255,255,255,0.85)" });
     river.position.set(-60, 2, EDGE_Z - 60);
     river.userData.prio = 0;
     sizeLabel(river, viewH);
@@ -1066,5 +1139,5 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
     };
   }, [minutes, rain]);
 
-  return <div ref={host} className="h-[440px] w-full touch-none overflow-hidden rounded-2xl" />;
+  return <div ref={host} className="h-[440px] w-full touch-none overflow-hidden" />;
 }

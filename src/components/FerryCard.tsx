@@ -7,6 +7,8 @@ import { FERRY_LABEL, isSchoolEmail, SCHOOL_DOMAIN, type FerryReport, type Ferry
 
 const WINDOW_MIN = 30;
 const STATUSES: FerryStatus[] = ["normal", "queue", "stopped", "flood"];
+export const FERRY_COLOR: Record<FerryStatus, string> = { normal: "#2FB36D", queue: "#F4B400", stopped: "#E5432F", flood: "#3B82F6" };
+export const FERRY_SHORT: Record<FerryStatus, string> = { normal: "ปกติ", queue: "คิวยาว", stopped: "ไม่มา", flood: "น้ำขึ้น" };
 
 /** สถานะที่คนแจ้งมากที่สุดใน 30 นาที (เสมอกัน = เอาอันที่แจ้งล่าสุด) */
 export function summarize(reports: FerryReport[], now = Date.now()) {
@@ -19,38 +21,41 @@ export function summarize(reports: FerryReport[], now = Date.now()) {
   return { status, count: counts.get(status)!, total: recent.length, latest: recent[0] };
 }
 
-export default function FerryCard() {
+export function useFerry() {
   const [reports, setReports] = useState<FerryReport[]>([]);
-  const [open, setOpen] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [note, setNote] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-
+  const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
       const since = new Date(Date.now() - 2 * 3_600_000).toISOString();
       setReports(await getBackend().listFerry(since));
       setNow(Date.now());
     } catch (e) {
-      setMsg((e as Error).message);
+      setError((e as Error).message);
     }
   }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ดึงรายงานเรือครั้งแรก แล้วรีเฟรชทุก 1 นาที
+    load();
+    const t = setInterval(load, 60_000);
+    return () => clearInterval(t);
+  }, [load]);
+  return { summary: summarize(reports, now), now, load, error };
+}
+
+export default function FerryDetail({ ferry }: { ferry: ReturnType<typeof useFerry> }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const s = ferry.summary;
 
   useEffect(() => {
     const backend = getBackend();
-    const refreshUser = () => backend.getUser().then(setUser);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ดึงรายงานเรือครั้งแรก แล้วรีเฟรชทุก 1 นาที
-    load();
-    refreshUser();
-    const t = setInterval(load, 60_000);
-    const off = backend.onAuthChange(refreshUser);
-    return () => {
-      clearInterval(t);
-      off();
-    };
-  }, [load]);
+    const refresh = () => backend.getUser().then(setUser);
+    refresh();
+    return backend.onAuthChange(refresh);
+  }, []);
 
   const report = async (status: FerryStatus) => {
     setBusy(true);
@@ -58,9 +63,8 @@ export default function FerryCard() {
     try {
       await getBackend().addFerry(status, note);
       setNote("");
-      setOpen(false);
-      setMsg("ขอบคุณ! เพื่อนเห็นแล้ว");
-      await load();
+      setMsg("ส่งแล้ว เพื่อนเห็นทันที");
+      await ferry.load();
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -68,84 +72,61 @@ export default function FerryCard() {
     }
   };
 
-  const s = summarize(reports, now);
-  const label = s ? FERRY_LABEL[s.status] : null;
-  const canReport = user && isSchoolEmail(user.email);
-
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="flex items-start justify-between gap-3 p-4">
-        <div>
-          <p className="text-xs font-semibold text-slate-500">⛴️ เรือข้ามฟากตอนนี้</p>
-          {s && label ? (
-            <>
-              <p className="mt-1 text-xl font-bold">
-                {label.emoji} {label.text}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {s.count} จาก {s.total} คนแจ้งใน {WINDOW_MIN} นาที · ล่าสุด {minutesAgoLabel(s.latest.created_at, now)}
-              </p>
-              {s.latest.note && <p className="mt-1 text-sm text-slate-700">“{s.latest.note}”</p>}
-            </>
-          ) : (
-            <p className="mt-1 text-sm text-slate-600">ยังไม่มีใครแจ้งใน {WINDOW_MIN} นาทีที่ผ่านมา</p>
-          )}
-        </div>
-        <button
-          onClick={() => setOpen((v) => !v)}
-          className="shrink-0 rounded-xl bg-blue-900 px-3 py-2 text-sm font-semibold text-white"
-        >
-          {open ? "ปิด" : "แจ้งสถานะ"}
-        </button>
-      </div>
-
-      {open && (
-        <div className="border-t border-slate-100 bg-slate-50 p-4">
-          {!user ? (
-            <>
-              <p className="text-sm">เข้าด้วยอีเมลโรงเรียนก่อน เพื่อกันคนนอกแจ้งมั่ว</p>
-              <button
-                onClick={() => getBackend().signIn().catch((e) => setMsg((e as Error).message))}
-                className="mt-3 w-full rounded-xl bg-blue-900 py-3 font-semibold text-white"
-              >
-                เข้าด้วย @{SCHOOL_DOMAIN}
-              </button>
-            </>
-          ) : !canReport ? (
-            <>
-              <p className="text-sm">บัญชี {user.email} ไม่ใช่อีเมลโรงเรียน</p>
-              <button onClick={() => getBackend().signOut()} className="mt-3 w-full rounded-xl bg-slate-200 py-3 font-semibold">
-                เปลี่ยนบัญชี
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-sm font-semibold">อยู่ที่ท่าเรือตอนนี้ เห็นอะไร?</p>
-              <input
-                value={note}
-                onChange={(e) => setNote(e.target.value.slice(0, 120))}
-                placeholder="เพิ่มรายละเอียด (ไม่ใส่ก็ได้) เช่น ฝั่งไหน"
-                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-              />
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {STATUSES.map((st) => (
-                  <button
-                    key={st}
-                    disabled={busy}
-                    onClick={() => report(st)}
-                    className={`rounded-xl border px-3 py-3 text-sm font-semibold disabled:opacity-50 ${FERRY_LABEL[st].tone}`}
-                  >
-                    {FERRY_LABEL[st].emoji} {FERRY_LABEL[st].text}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-[11px] text-slate-500">เพื่อนจะไม่เห็นว่าใครเป็นคนแจ้ง</p>
-            </>
-          )}
-        </div>
+    <div>
+      {s ? (
+        <>
+          <p className="font-hand text-2xl leading-tight">{FERRY_LABEL[s.status].text}</p>
+          <p className="text-sm text-black/60">
+            {s.count}/{s.total} คนแจ้ง · {minutesAgoLabel(s.latest.created_at, ferry.now)}
+          </p>
+          {s.latest.note && <p className="mt-2 text-sm">“{s.latest.note}”</p>}
+        </>
+      ) : (
+        <>
+          <p className="font-hand text-2xl leading-tight">ยังไม่มีใครแจ้ง</p>
+          <p className="text-sm text-black/60">ใน {WINDOW_MIN} นาทีที่ผ่านมา</p>
+        </>
       )}
 
-      {msg && <p className="border-t border-slate-100 px-4 py-2 text-sm text-slate-700">{msg}</p>}
-    </section>
+      <div className="mt-4">
+        {!user ? (
+          <button
+            onClick={() => getBackend().signIn().catch((e) => setMsg((e as Error).message))}
+            className="w-full rounded-full bg-black py-3 font-semibold text-white"
+          >
+            อยู่ท่าเรือ? แจ้งด้วย @{SCHOOL_DOMAIN}
+          </button>
+        ) : !isSchoolEmail(user.email) ? (
+          <button onClick={() => getBackend().signOut()} className="w-full rounded-full bg-mist py-3 font-semibold">
+            ใช้อีเมลโรงเรียนเท่านั้น · เปลี่ยนบัญชี
+          </button>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              {STATUSES.map((st) => (
+                <button
+                  key={st}
+                  disabled={busy}
+                  onClick={() => report(st)}
+                  className="flex items-center gap-2 rounded-2xl border-2 border-black px-3 py-3 text-left text-sm font-semibold disabled:opacity-40"
+                >
+                  <i className="h-3 w-3 shrink-0 rounded-full" style={{ background: FERRY_COLOR[st] }} />
+                  {FERRY_LABEL[st].text}
+                </button>
+              ))}
+            </div>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, 120))}
+              placeholder="รายละเอียด (ไม่ใส่ก็ได้)"
+              className="mt-2 w-full rounded-2xl bg-mist px-3 py-2.5 text-sm outline-none"
+            />
+            <p className="mt-1.5 text-[11px] text-black/45">ไม่มีใครเห็นว่าใครแจ้ง</p>
+          </>
+        )}
+        {(msg || ferry.error) && <p className="mt-2 text-sm">{msg ?? ferry.error}</p>}
+      </div>
+    </div>
   );
 }

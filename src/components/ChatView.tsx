@@ -3,15 +3,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBackend, type AuthUser } from "@/lib/backend";
 import { isSchoolEmail, SCHOOL_DOMAIN, type ChatMessage, type ChatRoom } from "@/lib/types";
+import { Doodle, Icon, Poster, type IconName } from "./ink";
 
 const KIND_TITLE: Record<ChatRoom["kind"], string> = {
-  school: "ห้องของโรงเรียน",
-  public: "ห้องที่เพื่อน ๆ สร้าง (ทุกคนเข้าได้)",
-  private: "ห้องส่วนตัวของฉัน (เข้าด้วยรหัสเชิญ)",
+  school: "โรงเรียน",
+  public: "ห้องเปิด",
+  private: "ห้องส่วนตัว",
 };
 
 function timeLabel(iso: string) {
   return new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+}
+
+function Rule({ icon, children }: { icon: IconName; children: string }) {
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mist">
+        <Icon name={icon} size={20} />
+      </span>
+      <span className="text-[15px]">{children}</span>
+    </li>
+  );
 }
 
 export default function ChatView() {
@@ -42,52 +54,62 @@ export default function ChatView() {
     if (allowed) loadRooms();
   }, [allowed, loadRooms]);
 
-  if (user === undefined) return <p className="p-8 text-center text-slate-500">กำลังโหลด…</p>;
+  if (user === undefined) return <p className="p-8 text-center text-black/50">กำลังโหลด…</p>;
 
   if (!user || !allowed)
     return (
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold">💬 แชทคณะราษฎร์</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          คุยรวมทั้งโรงเรียน หรือสร้างห้องของตัวเองแบบ Discord (ห้องเปิดให้ทุกคน หรือห้องส่วนตัวที่เข้าด้วยรหัสเชิญ)
-        </p>
-        <ul className="mt-3 list-disc pl-5 text-xs leading-relaxed text-slate-500">
-          <li>เข้าได้เฉพาะอีเมล @{SCHOOL_DOMAIN} เท่านั้น คนนอกเข้าไม่ได้</li>
-          <li>ชื่อที่แสดงคือชื่อจากบัญชีโรงเรียน ปลอมเป็นคนอื่นไม่ได้</li>
-          <li>ข้อความที่ถูกรายงาน 3 คนจะถูกซ่อนอัตโนมัติ</li>
+      <div className="flex flex-col gap-5">
+        <Poster character={<Doodle hair="short" />}>
+          <h1 className="font-hand text-[2.6rem] leading-[1.05]">แชทคณะราษฎร์</h1>
+          <p className="mt-2 text-sm font-semibold">คุยทั้งโรงเรียน หรือเปิดห้องของตัวเอง</p>
+        </Poster>
+        <ul className="px-1">
+          <Rule icon="lock">{`เฉพาะ @${SCHOOL_DOMAIN}`}</Rule>
+          <Rule icon="person">ชื่อจริงจากบัญชีโรงเรียน</Rule>
+          <Rule icon="report">โดนรายงาน 3 ครั้ง ซ่อนเอง</Rule>
         </ul>
         {user && !allowed ? (
-          <div className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
-            บัญชี {user.email} ไม่ใช่อีเมลโรงเรียน
-            <button onClick={() => backend.signOut()} className="ml-2 font-semibold underline">ออกจากระบบ</button>
-          </div>
+          <button onClick={() => backend.signOut()} className="h-14 rounded-full border-2 border-black font-semibold">
+            {user.email} ไม่ใช่อีเมลโรงเรียน · ออก
+          </button>
         ) : (
           <button
             onClick={() => backend.signIn().catch((e) => setErr((e as Error).message))}
-            className="mt-4 w-full rounded-xl bg-blue-900 py-3 font-semibold text-white"
+            className="h-14 rounded-full bg-black text-[17px] font-semibold text-white"
           >
-            เข้าด้วย Google (อีเมลโรงเรียน)
+            เข้าด้วย Google โรงเรียน
           </button>
         )}
-        {err && <p className="mt-2 text-sm text-rose-700">{err}</p>}
-      </section>
+        {err && <p className="text-sm">{err}</p>}
+      </div>
     );
 
   const room = rooms.find((r) => r.id === roomId);
-  if (room) return <RoomView room={room} me={user} onBack={() => setRoomId(null)} onLeft={() => { setRoomId(null); loadRooms(); }} />;
+  if (room)
+    return (
+      <RoomView
+        room={room}
+        me={user}
+        onBack={() => setRoomId(null)}
+        onLeft={() => {
+          setRoomId(null);
+          loadRooms();
+        }}
+      />
+    );
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between px-1">
         <div>
-          <h2 className="text-lg font-bold">💬 แชท</h2>
-          <p className="text-xs text-slate-500">
+          <h1 className="font-hand text-[2.2rem] leading-none">แชท</h1>
+          <p className="mt-1 text-xs text-black/50">
             {user.name}
-            {backend.mode === "demo" && " · โหมดทดลอง (ข้อความอยู่ในเครื่องนี้)"}
+            {backend.mode === "demo" && " · โหมดทดลอง"}
           </p>
         </div>
-        <button onClick={() => setCreating(true)} className="rounded-xl bg-blue-900 px-3 py-2 text-sm font-semibold text-white">
-          + สร้างห้อง
+        <button onClick={() => setCreating(true)} aria-label="สร้างห้อง" className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white">
+          <Icon name="plus" size={22} />
         </button>
       </div>
 
@@ -106,29 +128,33 @@ export default function ChatView() {
         const list = rooms.filter((r) => r.kind === kind);
         if (list.length === 0 && kind !== "private") return null;
         return (
-          <div key={kind} className="rounded-2xl bg-white p-2 shadow-sm">
-            <p className="px-2 pt-1 text-xs font-semibold text-slate-500">{KIND_TITLE[kind]}</p>
-            {list.length === 0 && <p className="px-2 py-2 text-sm text-slate-400">ยังไม่มี · สร้างห้องหรือใส่รหัสเชิญจากเพื่อน</p>}
+          <div key={kind}>
+            <p className="mb-1 px-1 text-xs font-semibold text-black/50">{KIND_TITLE[kind]}</p>
             {list.map((r) => (
-              <button key={r.id} onClick={() => setRoomId(r.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-slate-50">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-lg font-bold text-blue-900">
-                  {kind === "private" ? "🔒" : "#"}
+              <button key={r.id} onClick={() => setRoomId(r.id)} className="flex w-full items-center gap-3 border-b border-black/10 px-1 py-3 text-left">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mist">
+                  <Icon name={kind === "private" ? "lock" : "hash"} size={20} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{r.name}</span>
-                  {r.topic && <span className="block truncate text-xs text-slate-500">{r.topic}</span>}
+                  {r.topic && <span className="block truncate text-xs text-black/50">{r.topic}</span>}
                 </span>
               </button>
             ))}
-            {kind === "private" && <JoinByCode onJoined={async (id) => { await loadRooms(); setRoomId(id); }} />}
+            {kind === "private" && (
+              <JoinByCode
+                onJoined={async (id) => {
+                  await loadRooms();
+                  setRoomId(id);
+                }}
+              />
+            )}
           </div>
         );
       })}
-      {err && <p className="text-sm text-rose-700">{err}</p>}
-      <p className="px-2 text-center text-[11px] leading-relaxed text-slate-400">
-        ถ้าโดนกลั่นแกล้งหรือคุกคาม แคปหน้าจอแล้วแจ้งครูที่ปรึกษา หรือโทรสายด่วนเด็ก 1387 (ฟรี 24 ชม.)
-      </p>
-    </section>
+      {err && <p className="text-sm">{err}</p>}
+      <p className="px-2 text-center text-xs leading-relaxed text-black/45">โดนแกล้งหรือคุกคาม แคปจอแล้วบอกครู หรือโทร 1387 (ฟรี 24 ชม.)</p>
+    </div>
   );
 }
 
@@ -152,27 +178,36 @@ function CreateRoom({ onClose, onDone }: { onClose: () => void; onDone: (id: str
           setBusy(false);
         }
       }}
-      className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm"
+      className="flex flex-col gap-2.5 rounded-[28px] border-2 border-black p-4"
     >
-      <p className="font-bold">สร้างห้องใหม่</p>
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required minLength={2} placeholder="ชื่อห้อง เช่น ม.4/1, ชมรมดนตรี, ติวฟิสิกส์" className="rounded-xl border border-slate-200 px-3 py-2" />
-      <input value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={80} placeholder="คุยเรื่องอะไร (ไม่ใส่ก็ได้)" className="rounded-xl border border-slate-200 px-3 py-2" />
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required minLength={2} placeholder="ชื่อห้อง" className="h-12 rounded-full bg-mist px-4 outline-none" />
+      <input value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={80} placeholder="หัวข้อ (ไม่ใส่ก็ได้)" className="h-12 rounded-full bg-mist px-4 outline-none" />
       <div className="grid grid-cols-2 gap-2 text-sm">
-        <button type="button" onClick={() => setPriv(false)} className={`rounded-xl border p-2 text-left ${!priv ? "border-blue-700 bg-blue-50" : "border-slate-200"}`}>
-          <b># เปิด</b>
-          <span className="block text-xs text-slate-500">ทุกคนในโรงเรียนเห็นและเข้าได้</span>
-        </button>
-        <button type="button" onClick={() => setPriv(true)} className={`rounded-xl border p-2 text-left ${priv ? "border-blue-700 bg-blue-50" : "border-slate-200"}`}>
-          <b>🔒 ส่วนตัว</b>
-          <span className="block text-xs text-slate-500">เข้าได้เฉพาะคนที่มีรหัสเชิญ</span>
-        </button>
+        {(
+          [
+            [false, "hash", "เปิด", "ทุกคนเข้าได้"],
+            [true, "lock", "ส่วนตัว", "ใช้รหัสเชิญ"],
+          ] as const
+        ).map(([p, icon, title, sub]) => (
+          <button key={title} type="button" onClick={() => setPriv(p)} className={`flex items-center gap-2 rounded-2xl p-3 text-left ${priv === p ? "bg-black text-white" : "bg-mist"}`}>
+            <Icon name={icon} size={20} />
+            <span>
+              <b className="block">{title}</b>
+              <span className="text-xs opacity-70">{sub}</span>
+            </span>
+          </button>
+        ))}
       </div>
-      {err && <p className="text-sm text-rose-700">{err}</p>}
+      {err && <p className="text-sm">{err}</p>}
       <div className="flex gap-2">
-        <button type="button" onClick={onClose} className="flex-1 rounded-xl bg-slate-100 py-2 font-semibold">ยกเลิก</button>
-        <button disabled={busy} className="flex-1 rounded-xl bg-blue-900 py-2 font-semibold text-white disabled:opacity-50">สร้าง</button>
+        <button type="button" onClick={onClose} className="h-12 flex-1 rounded-full border-2 border-black font-semibold">
+          ยกเลิก
+        </button>
+        <button disabled={busy} className="h-12 flex-1 rounded-full bg-black font-semibold text-white disabled:opacity-40">
+          สร้าง
+        </button>
       </div>
-      <p className="text-[11px] text-slate-400">สร้างได้วันละ 3 ห้อง</p>
+      <p className="text-center text-xs text-black/45">วันละ 3 ห้อง</p>
     </form>
   );
 }
@@ -192,11 +227,20 @@ function JoinByCode({ onJoined }: { onJoined: (id: string) => void }) {
           setErr((x as Error).message);
         }
       }}
-      className="mt-1 flex gap-2 px-2 pb-2"
+      className="mt-2"
     >
-      <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={6} placeholder="รหัสเชิญ 6 ตัว" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 font-mono uppercase" />
-      <button className="rounded-xl bg-slate-800 px-3 text-sm font-semibold text-white">เข้าห้อง</button>
-      {err && <p className="text-sm text-rose-700">{err}</p>}
+      <div className="flex h-12 items-center gap-2 rounded-full bg-mist pl-4 pr-1">
+        <Icon name="lock" size={18} />
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          maxLength={6}
+          placeholder="รหัสเชิญ 6 ตัว"
+          className="min-w-0 flex-1 bg-transparent font-semibold tracking-widest uppercase outline-none placeholder:font-normal placeholder:tracking-normal"
+        />
+        <button className="h-10 rounded-full bg-black px-4 text-sm font-semibold text-white">เข้า</button>
+      </div>
+      {err && <p className="mt-1 px-2 text-sm">{err}</p>}
     </form>
   );
 }
@@ -211,13 +255,24 @@ function RoomView({ room, me, onBack, onLeft }: { room: ChatRoom; me: AuthUser; 
 
   useEffect(() => {
     let alive = true;
-    backend.listMessages(room.id).then((m) => alive && setMsgs(m)).catch((e) => setErr((e as Error).message));
+    backend
+      .listMessages(room.id)
+      .then((m) => alive && setMsgs(m))
+      .catch((e) => setErr((e as Error).message));
     const off = backend.subscribeRoom(room.id, (m) => setMsgs((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m])));
     // สำรองเผื่อเรียลไทม์หลุด: ดึงใหม่ทุก 20 วินาทีตอนเปิดหน้านี้อยู่
     const t = setInterval(() => {
-      if (document.visibilityState === "visible") backend.listMessages(room.id).then((m) => alive && setMsgs(m)).catch(() => {});
+      if (document.visibilityState === "visible")
+        backend
+          .listMessages(room.id)
+          .then((m) => alive && setMsgs(m))
+          .catch(() => {});
     }, 20_000);
-    return () => { alive = false; off(); clearInterval(t); };
+    return () => {
+      alive = false;
+      off();
+      clearInterval(t);
+    };
   }, [backend, room.id]);
 
   useEffect(() => {
@@ -238,41 +293,78 @@ function RoomView({ room, me, onBack, onLeft }: { room: ChatRoom; me: AuthUser; 
   };
 
   return (
-    <section className="flex h-[calc(100vh-9.5rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
-      <div className="flex items-center gap-2 border-b border-slate-100 p-3">
-        <button onClick={onBack} className="rounded-lg px-2 py-1 text-lg" aria-label="กลับ">←</button>
+    <section className="flex h-[calc(100dvh-8.5rem)] flex-col">
+      <div className="flex items-center gap-2 pb-3">
+        <button onClick={onBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mist" aria-label="กลับ">
+          <Icon name="back" size={20} />
+        </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{room.kind === "private" ? "🔒 " : "# "}{room.name}</p>
-          <p className="truncate text-xs text-slate-500">
-            {room.kind === "private" && room.invite_code ? <>รหัสเชิญ <b className="font-mono">{room.invite_code}</b> · ส่งให้เพื่อนเพื่อชวนเข้าห้อง</> : room.topic}
+          <p className="flex items-center gap-1 truncate font-semibold">
+            <Icon name={room.kind === "private" ? "lock" : "hash"} size={16} />
+            {room.name}
+          </p>
+          <p className="truncate text-xs text-black/50">
+            {room.kind === "private" && room.invite_code ? (
+              <>
+                รหัสเชิญ <b className="tracking-widest">{room.invite_code}</b>
+              </>
+            ) : (
+              room.topic
+            )}
           </p>
         </div>
         {room.kind === "private" && (
-          <button onClick={async () => { await backend.leaveRoom(room.id); onLeft(); }} className="text-xs text-slate-500 underline">ออกจากห้อง</button>
+          <button
+            onClick={async () => {
+              await backend.leaveRoom(room.id);
+              onLeft();
+            }}
+            className="text-xs text-black/50 underline"
+          >
+            ออกจากห้อง
+          </button>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3">
-        {msgs.length === 0 && <p className="mt-8 text-center text-sm text-slate-400">ยังไม่มีข้อความ เริ่มคุยเลย</p>}
+      <div className="flex-1 overflow-y-auto py-2">
+        {msgs.length === 0 && <p className="mt-10 text-center font-hand text-xl text-black/40">ยังเงียบอยู่ เริ่มเลย</p>}
         {msgs.map((m, i) => {
           const mine = m.user_id === me.id;
           const showName = !mine && msgs[i - 1]?.user_id !== m.user_id;
           return (
             <div key={m.id} className={`mb-1.5 flex flex-col ${mine ? "items-end" : "items-start"}`}>
-              {showName && <span className="mb-0.5 px-1 text-[11px] font-semibold text-slate-500">{m.author_name}</span>}
+              {showName && <span className="mb-0.5 px-2 text-xs font-semibold text-black/50">{m.author_name}</span>}
               <button
                 onClick={() => setMenu(menu === m.id ? null : m.id)}
-                className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-left text-sm ${mine ? "bg-blue-900 text-white" : "bg-slate-100 text-slate-900"}`}
+                className={`max-w-[80%] whitespace-pre-wrap break-words rounded-[22px] px-4 py-2 text-left text-[15px] ${mine ? "bg-black text-white" : "bg-mist"}`}
               >
                 {m.body}
-                <span className={`ml-2 text-[10px] ${mine ? "text-blue-200" : "text-slate-400"}`}>{timeLabel(m.created_at)}</span>
+                <span className={`ml-2 text-[10px] ${mine ? "text-white/55" : "text-black/40"}`}>{timeLabel(m.created_at)}</span>
               </button>
               {menu === m.id && (
                 <div className="mt-1 flex gap-2 text-xs">
                   {mine ? (
-                    <button onClick={async () => { await backend.deleteMessage(m.id); setMsgs((c) => c.filter((x) => x.id !== m.id)); setMenu(null); }} className="rounded-lg bg-slate-100 px-2 py-1">🗑 ลบ</button>
+                    <button
+                      onClick={async () => {
+                        await backend.deleteMessage(m.id);
+                        setMsgs((c) => c.filter((x) => x.id !== m.id));
+                        setMenu(null);
+                      }}
+                      className="flex items-center gap-1 rounded-full bg-mist px-3 py-1.5"
+                    >
+                      <Icon name="trash" size={14} /> ลบ
+                    </button>
                   ) : (
-                    <button onClick={async () => { await backend.reportMessage(m.id); setMenu(null); setErr("รายงานแล้ว ถ้ามีคนรายงานครบ 3 คน ข้อความจะถูกซ่อน"); }} className="rounded-lg bg-rose-50 px-2 py-1 text-rose-700">🚩 รายงาน</button>
+                    <button
+                      onClick={async () => {
+                        await backend.reportMessage(m.id);
+                        setMenu(null);
+                        setErr("รายงานแล้ว ครบ 3 คนจะถูกซ่อน");
+                      }}
+                      className="flex items-center gap-1 rounded-full bg-mist px-3 py-1.5"
+                    >
+                      <Icon name="report" size={14} /> รายงาน
+                    </button>
                   )}
                 </div>
               )}
@@ -282,16 +374,24 @@ function RoomView({ room, me, onBack, onLeft }: { room: ChatRoom; me: AuthUser; 
         <div ref={bottom} />
       </div>
 
-      {err && <p className="px-3 text-xs text-rose-700">{err}</p>}
-      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2 border-t border-slate-100 p-2">
+      {err && <p className="px-3 pb-1 text-xs">{err}</p>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+        className="flex h-14 items-center gap-2 rounded-full bg-mist pl-5 pr-1.5"
+      >
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={500}
-          placeholder={`ส่งข้อความใน ${room.name}`}
-          className="min-w-0 flex-1 rounded-xl bg-slate-100 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-300"
+          placeholder={`ส่งใน ${room.name}`}
+          className="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
         />
-        <button className="rounded-xl bg-blue-900 px-4 font-semibold text-white disabled:opacity-40" disabled={!text.trim()}>ส่ง</button>
+        <button aria-label="ส่ง" className="flex h-11 w-11 items-center justify-center rounded-full bg-black text-white disabled:opacity-30" disabled={!text.trim()}>
+          <Icon name="send" size={18} />
+        </button>
       </form>
     </section>
   );

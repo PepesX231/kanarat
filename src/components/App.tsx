@@ -1,36 +1,53 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
-import AirCard from "./AirCard";
 import ChatView from "./ChatView";
 import ClassPicker from "./ClassPicker";
 import CrowdView from "./CrowdView";
-import FerryCard from "./FerryCard";
-import FreeRooms from "./FreeRooms";
-import NowCard from "./NowCard";
-import TeacherFinder from "./TeacherFinder";
-import WeatherCard from "./WeatherCard";
-import WeekView from "./WeekView";
+import FindView from "./FindView";
+import { Icon, type IconName } from "./ink";
+import MusicView, { useLofi } from "./MusicView";
+import TodayView from "./TodayView";
+import WaterScene from "./WaterScene";
 
-type Tab = "me" | "map" | "chat" | "teacher" | "rooms";
+type Tab = "me" | "map" | "music" | "chat" | "find";
 const CLASS_KEY = "kanarat-class";
+const SPLASH_KEY = "kanarat-splash";
+
+const TABS: [Tab, IconName, string][] = [
+  ["me", "today", "วันนี้"],
+  ["map", "map", "แผนที่"],
+  ["music", "music", "เพลง"],
+  ["chat", "chat", "แชท"],
+  ["find", "search", "หา"],
+];
 
 export default function App() {
   const [mounted, setMounted] = useState(false);
+  const [splash, setSplash] = useState(true);
   const [classId, setClassId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [tab, setTab] = useState<Tab>("me");
   // เวลาจริงอ่านหลังเปิดหน้าเท่านั้น (ตอน build ไม่มี "ตอนนี้")
   const [now, setNow] = useState({ dayIndex: 0, minutes: 0 });
+  const music = useLofi();
+  const splashSeen = useRef<boolean | null>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- อ่านห้องที่เลือกไว้และเวลาจากเครื่องนี้หลังเปิดหน้า
     setClassId(localStorage.getItem(CLASS_KEY));
     setNow(bangkokNow());
     setMounted(true);
+    // หน้าโหลดใต้น้ำ: โชว์ครั้งแรกของการเปิดเว็บ แล้วข้ามไป
+    splashSeen.current ??= sessionStorage.getItem(SPLASH_KEY) === "1";
+    sessionStorage.setItem(SPLASH_KEY, "1");
+    const s = setTimeout(() => setSplash(false), splashSeen.current ? 0 : 1600);
     const t = setInterval(() => setNow(bangkokNow()), 30_000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(s);
+      clearInterval(t);
+    };
   }, []);
 
   const choose = (id: string) => {
@@ -42,77 +59,83 @@ export default function App() {
   const cls = findClass(classId);
   const updated = TIMETABLE.source?.checkedAt ?? TIMETABLE.generatedAt;
 
-  return (
-    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col pb-20">
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-blue-900 px-4 py-3 text-white">
-        <div>
-          <p className="text-lg font-bold leading-tight">คณะราษฎร์วันนี้</p>
-          <p className="text-xs text-blue-200">ตารางเรียน · ฝน · ฝุ่น · คนแน่น · แชท</p>
+  if (!mounted || splash)
+    return (
+      <WaterScene className="fixed inset-0">
+        <div className="absolute inset-x-0 bottom-[16%] text-center text-white">
+          <p className="font-hand text-4xl">คณะราษฎร์วันนี้</p>
+          <p className="mt-2 text-sm text-white/60">กำลังดำน้ำลงไปเอาตาราง…</p>
         </div>
+      </WaterScene>
+    );
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28">
+      <header className="flex items-center justify-between px-5 pb-2 pt-4">
+        <p className="font-hand text-xl">คณะราษฎร์วันนี้</p>
         {cls && (
           <button
-            onClick={() => setPicking(true)}
-            className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold"
+            onClick={() => {
+              setTab("me");
+              setPicking(true);
+            }}
+            className="h-9 rounded-full border-2 border-black px-3.5 text-sm font-semibold"
             aria-label="เปลี่ยนห้อง"
           >
-            ม.{cls.id} ▾
+            ม.{cls.id}
           </button>
         )}
       </header>
 
-      <main className="flex flex-col gap-4 p-4">
-        {!mounted ? (
-          <p className="p-8 text-center text-slate-500">กำลังโหลด…</p>
-        ) : tab === "me" && (!cls || picking) ? (
+      <main className="flex flex-col gap-4 px-4 pt-2">
+        {tab === "me" && (!cls || picking) ? (
           <ClassPicker current={cls?.id ?? null} onPick={choose} onCancel={cls ? () => setPicking(false) : undefined} />
         ) : tab === "me" && cls ? (
-          <>
-            <NowCard cls={cls} now={now} />
-            <WeatherCard cls={cls} now={now} />
-            <AirCard cls={cls} now={now} />
-            <FerryCard />
-            <WeekView cls={cls} now={now} />
-          </>
+          <TodayView cls={cls} now={now} />
         ) : tab === "map" ? (
           <CrowdView cls={cls} now={now} />
+        ) : tab === "music" ? (
+          <MusicView />
         ) : tab === "chat" ? (
           <ChatView />
-        ) : tab === "teacher" ? (
-          <TeacherFinder now={now} />
         ) : (
-          <FreeRooms now={now} />
+          <FindView now={now} />
         )}
       </main>
 
-      <footer className="px-4 pb-4 text-center text-[11px] leading-relaxed text-slate-400">
-        โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน
-        <br />
-        ตารางเรียนอ่านอัตโนมัติจากไฟล์บนเว็บโรงเรียน · ตรวจล่าสุด{" "}
-        {new Date(updated).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}
-        {TIMETABLE.source?.fileName && <> · {TIMETABLE.source.fileName}</>}
-      </footer>
+      {tab !== "chat" && (
+        <footer className="mt-10 px-6 text-center text-[11px] leading-relaxed text-black/40">
+          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน
+          <br />
+          ตารางเช็กล่าสุด {new Date(updated).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}
+        </footer>
+      )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md border-t border-slate-200 bg-white">
-        {(
-          [
-            ["me", "📅", "ห้องฉัน"],
-            ["map", "🗺️", "แผนที่ 3D"],
-            ["chat", "💬", "แชท"],
-            ["teacher", "🔎", "หาครู"],
-            ["rooms", "🚪", "ห้องว่าง"],
-          ] as const
-        ).map(([key, icon, label]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={`flex flex-1 flex-col items-center py-2 text-xs font-semibold ${
-              tab === key ? "text-blue-900" : "text-slate-400"
-            }`}
-          >
-            <span className="text-lg leading-none">{icon}</span>
-            {label}
-          </button>
-        ))}
+      <nav className="fixed inset-x-0 bottom-3 z-20 mx-auto flex w-[calc(100%-1.5rem)] max-w-[26rem] justify-between rounded-full bg-black px-2 py-1.5 text-white">
+        {TABS.map(([key, icon, label]) => {
+          const on = tab === key;
+          return (
+            <button
+              key={key}
+              onClick={() => setTab(key)}
+              aria-current={on ? "page" : undefined}
+              className="relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5"
+            >
+              <span className={`flex h-9 w-12 items-center justify-center rounded-full transition-colors ${on ? "bg-coral text-black" : ""}`}>
+                {key === "music" && music.playing && !on ? (
+                  <span className="eq flex h-5 items-end gap-[3px]" aria-label="กำลังเล่นเพลง">
+                    <i className="block h-5 w-[3px] rounded-full bg-white" />
+                    <i className="block h-5 w-[3px] rounded-full bg-white" />
+                    <i className="block h-5 w-[3px] rounded-full bg-white" />
+                  </span>
+                ) : (
+                  <Icon name={icon} size={23} />
+                )}
+              </span>
+              <span className={`text-[10px] leading-none ${on ? "text-white" : "text-white/55"}`}>{label}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );

@@ -44,7 +44,7 @@ export const BUILDINGS: Building[] = [
 export const SPOTS = {
   canteenA: { name: "โรงอาหาร (หน้าอาคาร 3)", rect: r(303, 637, 473, 660), at: p(390, 632) },
   canteenB: { name: "โรงอาหาร (หลังอาคาร 3)", rect: r(303, 733, 415, 760), at: p(360, 768) },
-  field: { name: "สนาม / หน้าเสาธง", rect: r(318, 397, 473, 585), at: p(395, 520) },
+  field: { name: "ลานหน้าเสาธง (โดม)", rect: r(318, 397, 473, 585), at: p(395, 520) },
   pier: { name: "ท่าเรือข้ามฟาก", at: p(522, 152) },
   gate: { name: "ประตูหน้าโรงเรียน", at: p(522, 850) },
   sala: { name: "ศาลาสัตตบงกช", rect: r(545, 207, 612, 235), at: p(578, 221) },
@@ -99,18 +99,18 @@ const ground: [string, string, number, EdgeKind, string][] = [
   ["r3", "rS", 6, "road", "ถนนหน้าอาคาร 3"],
   ["rS", "gate", 6, "road", "ทางเข้าประตูหน้า"],
   ["rN", "ne", 4, "ground", "ทางเดินหลังอาคาร 5"],
-  ["ne", "r6", 4, "ground", "ทางเดินมุมสนามฝั่งถนน"],
+  ["ne", "r6", 4, "ground", "ทางเดินมุมลานโดมฝั่งถนน"],
   ["nw", "nm", 5, "ground", "ทางเดินหน้าอาคาร 5 (ฝั่งซ้าย)"],
   ["nm", "ne", 5, "ground", "ทางเดินหน้าอาคาร 5 (ฝั่งขวา)"],
-  ["nw", "sw", 4, "ground", "ทางเดินระหว่างอาคาร 2 กับสนาม"],
-  ["ne", "se", 4, "ground", "ทางเดินระหว่างสนามกับถนน"],
+  ["nw", "sw", 4, "ground", "ทางเดินระหว่างอาคาร 2 กับลานโดม"],
+  ["ne", "se", 4, "ground", "ทางเดินระหว่างลานโดมกับถนน"],
   ["sw", "ca", 4, "ground", "ทางเดินหน้าโรงอาหาร (ฝั่งซ้าย)"],
   ["ca", "se", 4, "ground", "ทางเดินหน้าโรงอาหาร (ฝั่งขวา)"],
-  ["se", "r1", 4, "ground", "ทางออกมุมสนามไปถนน"],
-  ["nm", "field", 12, "ground", "สนาม"],
-  ["field", "flag", 12, "ground", "สนาม (หน้าเสาธง)"],
-  ["sw", "flag", 6, "ground", "สนาม (ฝั่งอาคาร 2)"],
-  ["se", "flag", 6, "ground", "สนาม (ฝั่งถนน)"],
+  ["se", "r1", 4, "ground", "ทางออกมุมลานโดมไปถนน"],
+  ["nm", "field", 12, "ground", "ลานเสาธง"],
+  ["field", "flag", 12, "ground", "ลานเสาธง (หน้าเสาธง)"],
+  ["sw", "flag", 6, "ground", "ลานเสาธง (ฝั่งอาคาร 2)"],
+  ["se", "flag", 6, "ground", "ลานเสาธง (ฝั่งถนน)"],
   ["nw", "b5w", 3, "ground", "ทางเดินมุมอาคาร 2-5"],
   ["b5w", "w7", 3, "ground", "ทางเดินข้างอาคาร 7 (บน)"],
   ["w7", "s4", 3, "ground", "ทางเดินข้างอาคาร 7 (ล่าง)"],
@@ -180,7 +180,7 @@ const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 export function placeOfRoom(raw: string | null | undefined): Place | null {
   if (!raw) return null;
   const room = raw.replace(/\s/g, "");
-  if (/สนาม|ยิม/.test(room)) return { node: "field", label: "สนาม" };
+  if (/สนาม|ยิม/.test(room)) return { node: "field", label: "ลานโดม" };
   if (/theatre|เธียเตอร์/i.test(room)) return { node: "7-f1-r3", label: "ห้องเธียเตอร์ อาคาร 7" };
   if (/ห[้]?องสมุด|หองสมุด/.test(room)) return { node: "2-f2-r3", label: "ห้องสมุด อาคาร 2" };
   const m = /(\d)(\d)(\d)/.exec(room);

@@ -1,7 +1,17 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-thai), system-ui, sans-serif;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-hand: var(--font-itim), var(--font-plex), sans-serif;
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-coral: #f28c7e;
+  --color-blush: #ffa3b5;
+  --color-deep: #0a2a8f;
+  --color-calm: #2fb36d;
+  --color-busy: #f4b400;
+  --color-packed: #e5432f;
+  --color-mist: #f4f4f4;
 }
 
 body {
@@ -12,3 +22,40 @@ body {
 button {
   -webkit-tap-highlight-color: transparent;
 }
+
+:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* ตัวละครลอยในน้ำ */
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) rotate(-7deg); }
+  50% { transform: translate(8px, -16px) rotate(4deg); }
+}
+@keyframes hair {
+  0%, 100% { transform: skewX(-5deg); }
+  50% { transform: skewX(6deg) scaleY(1.05); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.drift { animation: drift 7s ease-in-out infinite; transform-origin: 50% 40%; }
+.hair { animation: hair 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.bob { animation: bob 2.4s ease-in-out infinite; }
+.eq > i { animation: eq 0.9s ease-in-out infinite; transform-origin: bottom; }
+.eq > i:nth-child(2) { animation-delay: -0.3s; }
+.eq > i:nth-child(3) { animation-delay: -0.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drift, .hair, .bob, .eq > i { animation: none; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }

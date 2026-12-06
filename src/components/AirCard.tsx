@@ -1,72 +1,56 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { pm25Level, type AirReading } from "@/lib/air";
 import { isPE, TIMETABLE, type ClassTimetable } from "@/lib/timetable";
 
-const TONE = {
-  blue: "bg-sky-50 border-sky-200 text-sky-900",
-  green: "bg-emerald-50 border-emerald-200 text-emerald-900",
-  yellow: "bg-yellow-50 border-yellow-200 text-yellow-900",
-  orange: "bg-orange-50 border-orange-300 text-orange-900",
-  red: "bg-rose-50 border-rose-300 text-rose-900",
-};
-const DOT = { blue: "bg-sky-500", green: "bg-emerald-500", yellow: "bg-yellow-400", orange: "bg-orange-500", red: "bg-rose-600" };
+export const AIR_COLOR = { blue: "#3B82F6", green: "#2FB36D", yellow: "#F4B400", orange: "#F07A1A", red: "#E5432F" };
 
-export default function AirCard({ cls, now }: { cls: ClassTimetable; now: { dayIndex: number; minutes: number } }) {
-  const [air, setAir] = useState<AirReading | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      fetch("/api/air")
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((j: AirReading) => alive && (setAir(j), setFailed(false)))
-        .catch(() => alive && setFailed(true));
-    load();
-    const t = setInterval(load, 15 * 60_000);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, []);
-
-  if (failed && !air) return null;
-  if (!air) return <section className="h-20 animate-pulse rounded-2xl bg-slate-100" />;
-
+/** วันนี้มีพละกลางแจ้งตอนฝุ่นสูงไหม */
+export function peWarning(air: AirReading, cls: ClassTimetable, now: { dayIndex: number; minutes: number }) {
   const level = pm25Level(air.pm25);
-  // วันนี้มีพละกลางแจ้งไหม (ยังไม่ถึงเวลาเลิก)
-  const peToday =
-    now.dayIndex <= 4
-      ? (cls.days[now.dayIndex]?.slots ?? [])
-          .map((s, i) => ({ s, i }))
-          .filter(({ s, i }) => isPE(s) && endMinutes(i) > now.minutes)
-      : [];
-  const warnPE = peToday.length > 0 && (level.key === "orange" || level.key === "red");
+  if (now.dayIndex > 4 || (level.key !== "orange" && level.key !== "red")) return [];
+  return (cls.days[now.dayIndex]?.slots ?? [])
+    .map((s, i) => ({ s, i }))
+    .filter(({ s, i }) => isPE(s) && endMinutes(i) > now.minutes)
+    .map(({ i }) => TIMETABLE.periods[i].key);
+}
 
+export default function AirDetail({ air, cls, now }: { air: AirReading; cls: ClassTimetable; now: { dayIndex: number; minutes: number } }) {
+  const level = pm25Level(air.pm25);
+  const pe = peWarning(air, cls, now);
+  // แถบเทียบเกณฑ์ 0–100
+  const scale = [15, 25, 37.5, 75, 100];
+  const keys = ["blue", "green", "yellow", "orange", "red"] as const;
   return (
-    <section className={`rounded-2xl border p-4 ${TONE[level.key]}`}>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold opacity-70">😷 ฝุ่น PM2.5 แถวโรงเรียน</p>
-          <p className="mt-1 flex items-center gap-2 text-xl font-bold">
-            <span className={`inline-block h-3 w-3 rounded-full ${DOT[level.key]}`} />
-            {air.pm25} <span className="text-sm font-semibold">มคก./ลบ.ม. · {level.label}</span>
-          </p>
-          <p className="mt-0.5 text-sm">{level.advice}</p>
+    <div>
+      <p className="font-hand text-2xl leading-tight">{level.label}</p>
+      <p className="text-sm text-black/60">{level.advice}</p>
+
+      <div className="relative mt-5">
+        <div className="flex h-3 overflow-hidden rounded-full">
+          {keys.map((k, i) => (
+            <i key={k} style={{ background: AIR_COLOR[k], flex: scale[i] - (scale[i - 1] ?? 0) }} />
+          ))}
+        </div>
+        <span
+          className="absolute -top-2 h-7 w-1.5 -translate-x-1/2 rounded-full border-2 border-white bg-black"
+          style={{ left: `${Math.min(100, air.pm25)}%` }}
+        />
+        <div className="mt-1 flex justify-between text-[10px] tabular-nums text-black/45">
+          <span>0</span>
+          <span>25</span>
+          <span>75</span>
+          <span>100+</span>
         </div>
       </div>
-      {warnPE && (
-        <p className="mt-3 rounded-xl bg-white/70 p-3 text-sm font-semibold">
-          ⚠️ วันนี้มีพละที่สนาม ({peToday.map(({ i }) => `คาบ ${TIMETABLE.periods[i].key}`).join(", ")}) พกหน้ากากไปด้วย
-        </p>
+
+      {pe.length > 0 && (
+        <p className="mt-3 rounded-2xl bg-black px-3 py-2.5 text-sm font-semibold text-white">มีพละคาบ {pe.join(", ")} · พกหน้ากาก</p>
       )}
-      <p className="mt-2 text-[11px] opacity-60">
-        เฉลี่ยจาก {air.stations.map((s) => `${s.name} (${s.km} กม.)`).join(", ")} · วัดเมื่อ {air.measuredAt.slice(11)} น. ·
-        ข้อมูล Air4Thai
+      <p className="mt-3 text-xs text-black/45">
+        Air4Thai · {air.stations.map((s) => `${s.name} ${s.km} กม.`).join(", ")} · {air.measuredAt.slice(11)} น.
       </p>
-    </section>
+    </div>
   );
 }
 
