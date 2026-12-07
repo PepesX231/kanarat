@@ -47,3 +47,6 @@ next-env.d.ts
 
 # netlify
 .netlify
+
+# กุญแจแจ้งเตือน (ลับ)
+.push-keys.txt

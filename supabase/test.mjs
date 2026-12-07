@@ -157,6 +157,26 @@ await denied("anon อ่านแจ้งปัญหาไม่ได้", (
 await denied("นักเรียนอ่านแจ้งปัญหาไม่ได้", () => as("a", "select * from feedback"));
 await denied("ข้อความสั้นเกินไม่ได้", () => as(null, "insert into feedback (kind, body) values ('bug','x')"));
 
+// ---- แจ้งเตือน
+const ep = 'https://fcm.googleapis.com/fcm/send/abc';
+await ok('b เปิดแจ้งเตือนได้', () => as('b', 'select push_subscribe($1,$2,$3)', [ep, 'k', 'x']));
+await denied('anon เปิดแจ้งเตือนไม่ได้', () => as(null, 'select push_subscribe($1,$2,$3)', ['https://e/1', 'k', 'x']));
+await denied('คนนอกโรงเรียนเปิดแจ้งเตือนไม่ได้', () => as('x', 'select push_subscribe($1,$2,$3)', ['https://e/2', 'k', 'x']));
+await denied('นักเรียนอ่านรายชื่อเครื่องไม่ได้', () => as('a', 'select * from push_subscriptions'));
+const made = (await as('a', 'select (create_room($1,null,true)).*', ['ห้องลับ']))[0];
+const [pRoom, code] = Object.values(made);
+await as('b', 'select join_room($1)', [code]);
+await sleep(2100);
+await ok('a ส่งในห้องลับ (trigger ไม่พัง)', () => as('a', "insert into chat_messages (room_id, body) values ($1,'มาเร็ว')", [pRoom]));
+const mid = (await db.query("select id from chat_messages where body='มาเร็ว'")).rows[0].id;
+const secret = (await db.query('select secret from private.push_config')).rows[0].secret;
+await ok('รหัสลับสุ่มยาว 64 ตัว', () => secret.length === 64);
+await denied('anon อ่านรหัสลับไม่ได้', () => as(null, 'select secret from private.push_config'));
+await denied('push_targets รหัสผิดไม่ได้', () => as(null, 'select * from push_targets($1,$2)', [mid, 'wrong']));
+await ok('push_targets รหัสถูก ได้เครื่องของ b เท่านั้น', async () => { const r = await as(null, 'select * from push_targets($1,$2)', [mid, secret]); return r.length === 1 && r[0].endpoint === ep && r[0].room_name === 'ห้องลับ'; });
+await ok('ห้องโรงเรียนไม่เด้ง', async () => { const m = (await db.query("select id from chat_messages where body='ชื่อใหม่'")).rows[0].id; return (await as(null, 'select * from push_targets($1,$2)', [m, secret])).length === 0; });
+await ok('ทิ้งเครื่องที่หมดอายุได้', async () => { await as(null, 'select push_drop($1,$2)', [ep, secret]); return (await db.query('select 1 from push_subscriptions')).rows.length === 0; });
+
 // ---- ย้ายจากฐานเก่า (4 ห้อง) ต้องเหลือ 2
 await db.exec("insert into chat_rooms (name, kind) values ('เรือ / การเดินทาง', 'school')");
 await db.exec(schema);

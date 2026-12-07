@@ -321,3 +321,112 @@ create policy feedback_insert on public.feedback for insert to anon, authenticat
 
 revoke all on public.feedback from anon, authenticated;
 grant insert (kind, body, contact) on public.feedback to anon, authenticated;
+
+-- =====================================================================
+-- แจ้งเตือนเด้งบนมือถือ (Web Push)
+-- มีข้อความใหม่ → trigger เรียก /api/push ของเว็บ (ผ่าน pg_net) พร้อมรหัสลับ
+-- → เว็บขอรายชื่อเครื่องที่ต้องเด้งด้วย push_targets() แล้วส่งผ่าน Google/Apple
+-- เด้งเฉพาะห้องที่เป็นสมาชิก (ห้องที่สร้าง/เข้าด้วยรหัส) ห้องของโรงเรียนไม่เด้ง กันรก
+-- =====================================================================
+do $$ begin create extension if not exists pg_net; exception when others then null; end $$;
+
+create schema if not exists private;
+revoke all on schema private from public;
+create table if not exists private.push_config (
+  id     int primary key check (id = 1),
+  url    text not null,
+  secret text not null
+);
+-- รหัสลับสุ่มในฐานข้อมูลเอง (ไม่มีใครพิมพ์) แล้วเจ้าของเว็บคัดลอกไปใส่ Netlify ชื่อ PUSH_SECRET
+insert into private.push_config (id, url, secret)
+values (1, 'https://kanarat.netlify.app/api/push',
+        replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
+on conflict (id) do nothing;
+
+create table if not exists public.push_subscriptions (
+  endpoint   text primary key check (endpoint ~ '^https://' and char_length(endpoint) <= 1000),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  p256dh     text not null check (char_length(p256dh) <= 200),
+  auth       text not null check (char_length(auth) <= 100),
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+
+-- เปิด/ปิดแจ้งเตือนของเครื่องนี้ (เครื่องเดียวกันเปลี่ยนคนใช้ได้ → เป็นของคนล่าสุด)
+create or replace function public.push_subscribe(p_endpoint text, p_p256dh text, p_auth text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_school_user() then raise exception 'not allowed'; end if;
+  if (select count(*) from public.push_subscriptions where user_id = auth.uid()) >= 10
+     and not exists (select 1 from public.push_subscriptions where endpoint = p_endpoint) then
+    raise exception 'too many devices';
+  end if;
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now();
+end $$;
+
+create or replace function public.push_unsubscribe(p_endpoint text)
+returns void language sql security definer set search_path = public as $$
+  delete from public.push_subscriptions where endpoint = p_endpoint and user_id = auth.uid()
+$$;
+
+-- ใช้โดยเซิร์ฟเวอร์ของเว็บเท่านั้น (ต้องมีรหัสลับ)
+create or replace function public.push_targets(p_message bigint, p_secret text)
+returns table (endpoint text, p256dh text, auth text, room_id uuid, room_name text, author_name text, body text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_secret is null or p_secret is distinct from (select c.secret from private.push_config c where c.id = 1) then
+    raise exception 'bad secret';
+  end if;
+  return query
+    select s.endpoint, s.p256dh, s.auth, r.id, r.name, m.author_name, m.body
+    from public.chat_messages m
+    join public.chat_rooms r on r.id = m.room_id
+    join public.chat_members cm on cm.room_id = m.room_id and cm.user_id <> m.user_id
+    join public.push_subscriptions s on s.user_id = cm.user_id
+    where m.id = p_message and not m.hidden and m.created_at > now() - interval '5 minutes';
+end $$;
+
+create or replace function public.push_drop(p_endpoint text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_secret is distinct from (select c.secret from private.push_config c where c.id = 1) then
+    raise exception 'bad secret';
+  end if;
+  delete from public.push_subscriptions where endpoint = p_endpoint;
+end $$;
+
+revoke all on function public.push_subscribe(text, text, text) from public, anon;
+revoke all on function public.push_unsubscribe(text) from public, anon;
+revoke all on function public.push_targets(bigint, text) from public;
+revoke all on function public.push_drop(text, text) from public;
+grant execute on function public.push_subscribe(text, text, text) to authenticated;
+grant execute on function public.push_unsubscribe(text) to authenticated;
+grant execute on function public.push_targets(bigint, text) to anon, authenticated;
+grant execute on function public.push_drop(text, text) to anon, authenticated;
+
+create or replace function public.chat_message_push()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare c record;
+begin
+  -- ห้องที่ไม่มีสมาชิกคนอื่น (เช่นห้องโรงเรียน) ไม่ต้องเรียก
+  if not exists (select 1 from public.chat_members where room_id = new.room_id and user_id <> new.user_id) then
+    return new;
+  end if;
+  select url, secret into c from private.push_config where id = 1;
+  if c is null then return new; end if;
+  begin
+    perform net.http_post(
+      url := c.url,
+      body := jsonb_build_object('message', new.id),
+      headers := jsonb_build_object('content-type', 'application/json', 'x-push-secret', c.secret));
+  exception when others then null; -- แจ้งเตือนพังต้องไม่ทำให้ส่งข้อความไม่ได้
+  end;
+  return new;
+end $$;
+drop trigger if exists chat_message_push on public.chat_messages;
+create trigger chat_message_push after insert on public.chat_messages
+  for each row execute function public.chat_message_push();

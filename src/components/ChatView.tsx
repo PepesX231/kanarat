@@ -5,6 +5,8 @@ import { getBackend, type AuthUser } from "@/lib/backend";
 import { isSchoolEmail, SCHOOL_DOMAIN, type ChatMessage, type ChatRoom } from "@/lib/types";
 import { theme, type Profile } from "@/lib/profile";
 import { Icon } from "./ink";
+import { OPEN_INSTALL } from "./InstallApp";
+import { disablePush, enablePush, pushState, refreshPush, type PushState } from "@/lib/push";
 import { Clay, type ClayName } from "./clay";
 import { Avatar, PROFILE_CHANGED, ProfileCard, ProfileEditor, Sheet, useProfiles } from "./Profile";
 
@@ -45,7 +47,8 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
   const { user, me } = useMe();
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [recent, setRecent] = useState<Record<string, ChatMessage[]>>({});
-  const [roomId, setRoomId] = useState<string | null>(null);
+  // เปิดจากแจ้งเตือน: /?room=<id>
+  const [roomId, setRoomId] = useState<string | null>(() => new URLSearchParams(location.search).get("room"));
   const [err, setErr] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"create" | "join" | "edit" | null>(null);
 
@@ -67,7 +70,17 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- โหลดรายชื่อห้องหลังล็อกอิน
     if (allowed) loadRooms();
+    if (allowed) refreshPush();
   }, [allowed, loadRooms]);
+
+  useEffect(() => {
+    if (location.search.includes("room=")) history.replaceState(null, "", "/");
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === "open-room" && e.data.room) setRoomId(e.data.room);
+    };
+    navigator.serviceWorker?.addEventListener("message", onMsg);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMsg);
+  }, []);
 
   const recentIds = Object.values(recent).flatMap((l) => l.slice(-12).map((m) => m.user_id));
   const prof = useProfiles(recentIds);
@@ -131,9 +144,12 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between px-1">
         <h1 className="font-hand text-[2.6rem] font-bold leading-none">แชท</h1>
-        <button onClick={() => setSheet("edit")} aria-label="โปรไฟล์ของฉัน" className="press">
-          <Avatar p={me} size={48} />
-        </button>
+        <div className="flex items-center gap-2">
+          <Bell />
+          <button onClick={() => setSheet("edit")} aria-label="โปรไฟล์ของฉัน" className="press">
+            <Avatar p={me} size={48} />
+          </button>
+        </div>
       </div>
       {backend.mode === "demo" && <span className="self-start rounded-full bg-[#B5D45B] px-3 py-1 text-xs font-bold">โหมดทดลอง</span>}
 
@@ -216,6 +232,68 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
       )}
       {sheet === "edit" && me && <ProfileEditor start={me} myPhoto={user.photo} myClass={myClass} onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+/** กระดิ่ง: เปิด/ปิดแจ้งเตือนเด้งบนเครื่องนี้ */
+function Bell() {
+  const [st, setSt] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [help, setHelp] = useState<PushState | null>(null);
+  useEffect(() => {
+    pushState().then(setSt).catch(() => setSt("unsupported"));
+  }, []);
+  if (!st || st === "unsupported") return null;
+  const on = st === "on";
+  const tap = async () => {
+    if (st === "needs-install" || st === "denied") return setHelp(st);
+    setBusy(true);
+    try {
+      setSt(on ? await disablePush() : await enablePush());
+    } catch (e) {
+      console.error("push", e);
+      setSt(await pushState().catch(() => "off" as const));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button
+        onClick={tap}
+        disabled={busy}
+        aria-label={on ? "ปิดแจ้งเตือน" : "เปิดแจ้งเตือน"}
+        aria-pressed={on}
+        className={`press relative flex h-12 w-12 items-center justify-center rounded-full ${on ? "bg-[#B5D45B]" : "bg-white"} text-[#141414] ${busy ? "opacity-50" : ""}`}
+      >
+        <Icon name="bell" size={24} />
+        {!on && <span className="absolute h-[2px] w-7 rotate-45 rounded-full bg-[#141414]" />}
+      </button>
+      {help && (
+        <Sheet onClose={() => setHelp(null)}>
+          <div className="flex flex-col items-center gap-3 py-2 text-center">
+            <div className="h-28 w-28">
+              <Clay name={help === "needs-install" ? "trophy" : "key"} className="h-full w-full" />
+            </div>
+            <p className="text-2xl font-bold">{help === "needs-install" ? "ติดตั้งแอปก่อน" : "เปิดสิทธิ์แจ้งเตือน"}</p>
+            <p className="text-sm text-black/55">
+              {help === "needs-install" ? "iPhone เด้งแจ้งเตือนได้เมื่อเพิ่มลงหน้าจอโฮม" : "ตั้งค่า > การแจ้งเตือน > อนุญาตเว็บนี้"}
+            </p>
+            {help === "needs-install" && (
+              <button
+                onClick={() => {
+                  setHelp(null);
+                  window.dispatchEvent(new Event(OPEN_INSTALL));
+                }}
+                className="press mt-2 h-14 w-full rounded-full bg-[#141414] font-bold text-white"
+              >
+                ติดตั้ง
+              </button>
+            )}
+          </div>
+        </Sheet>
+      )}
+    </>
   );
 }
 

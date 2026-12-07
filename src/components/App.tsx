@@ -49,9 +49,18 @@ export default function App() {
     sessionStorage.setItem(SPLASH_KEY, "1");
     const s = setTimeout(() => setSplash(false), splashSeen.current ? 0 : 1600);
     const t = setInterval(() => setNow(bangkokNow()), 30_000);
+    // เปิดจากแจ้งเตือนแชท
+    if (new URLSearchParams(location.search).has("room")) setTab("chat");
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === "open-room") setTab("chat");
+    };
+    navigator.serviceWorker?.addEventListener("message", onMsg);
+    // ลง service worker ไว้ก่อน กดกระดิ่งแล้วจะเร็ว
+    navigator.serviceWorker?.register("/sw.js").catch(() => {});
     return () => {
       clearTimeout(s);
       clearInterval(t);
+      navigator.serviceWorker?.removeEventListener("message", onMsg);
     };
   }, []);
 

@@ -275,6 +275,7 @@ const PATHS = {
   swap: <path d="M7 4L3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   trash: <path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14" />,
+  bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 21h4" />,
   report: <path d="M5 21V4h11l-2 3.5L16 11H5" />,
   book: (
     <>

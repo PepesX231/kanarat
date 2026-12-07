@@ -32,6 +32,9 @@ export interface Backend {
   getMyProfile(): Promise<Profile | null>;
   saveProfile(d: ProfileDraft): Promise<void>;
   sendFeedback(kind: FeedbackKind, body: string, contact: string): Promise<void>;
+  /** เปิด/ปิดแจ้งเตือนของเครื่องนี้ */
+  pushSubscribe(endpoint: string, p256dh: string, auth: string): Promise<void>;
+  pushUnsubscribe(endpoint: string): Promise<void>;
 }
 
 function friendlyError(error: { message: string; code?: string } | null): Error | null {
@@ -189,6 +192,15 @@ class SupabaseBackend implements Backend {
   async sendFeedback(kind: FeedbackKind, body: string, contact: string) {
     const { error } = await this.sb.from("feedback").insert({ kind, body: body.trim(), contact: contact.trim() || null });
     if (error) throw friendlyError(error);
+  }
+
+  async pushSubscribe(endpoint: string, p256dh: string, auth: string) {
+    const { error } = await this.sb.rpc("push_subscribe", { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth });
+    if (error) throw friendlyError(error);
+  }
+
+  async pushUnsubscribe(endpoint: string) {
+    await this.sb.rpc("push_unsubscribe", { p_endpoint: endpoint });
   }
 }
 
@@ -405,6 +417,9 @@ class DemoBackend implements Backend {
   async sendFeedback(_kind: FeedbackKind, body: string) {
     if (body.trim().length < 3) throw new Error("เขียนอีกนิด");
   }
+
+  async pushSubscribe() {}
+  async pushUnsubscribe() {}
 }
 
 let instance: Backend | null = null;
