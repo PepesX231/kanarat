@@ -212,11 +212,17 @@ export function SubjectArt({ k }: { k: SubjectKey }) {
   }
 }
 
+/** ไอคอน 3D เจนจาก Canva (public/art3d/*.png พื้นขาว ใช้ multiply ให้พื้นขาวหายบนพื้นสีอ่อน) */
+const ICONS_3D = new Set<SubjectKey>(["math", "sci", "thai", "social"]);
+
 /** ไอคอนวิชาที่วาดใน Figma (public/art/*.svg) ที่เหลือใช้รูปทรงในโค้ด */
 const FIGMA_ICONS = new Set<SubjectKey>(["math", "sci", "thai", "social", "eng", "pe", "art", "work", "lang"]);
 
 /** ภาพประจำวิชาแบบพร้อมใช้ */
 export function SubjectIcon({ k, className }: { k: SubjectKey; className?: string }) {
+  if (ICONS_3D.has(k))
+    // eslint-disable-next-line @next/next/no-img-element -- รูปเล็ก 200px ไม่ต้องผ่าน next/image
+    return <img src={`/art3d/${k}.png`} alt="" aria-hidden className={`scale-[1.3] object-contain mix-blend-multiply ${className ?? ""}`} draggable={false} />;
   if (FIGMA_ICONS.has(k))
     // eslint-disable-next-line @next/next/no-img-element -- svg เล็ก ๆ ไม่ต้องผ่าน next/image
     return <img src={`/art/${k}.svg`} alt="" aria-hidden className={`object-contain ${className ?? ""}`} draggable={false} />;
@@ -276,16 +282,18 @@ export function Card({ children, color = C.white, className = "", style }: { chi
 }
 
 /** หัวหน้าแต่ละแท็บ: ชื่ออย่างเดียว ตัวใหญ่ + รูปทรงมุมขวา */
-export function Hero({ title, color, variant = 0, children }: { title: string; color: string; variant?: number; children?: ReactNode }) {
+export function Hero({ title, color, variant = 0, art, children }: { title: string; color: string; variant?: number; art?: ReactNode; children?: ReactNode }) {
   const dark = color === C.ink;
   return (
     <Card color={color} className={`rise min-h-[128px] p-6 pr-[26%] ${dark ? "text-white" : ""}`}>
-      <Shapes
-        variant={variant}
-        a={dark ? C.lime : C.ink}
-        b={C.white}
-        className="pointer-events-none absolute -bottom-2 -right-2 w-[30%] max-w-36"
-      />
+      {art ?? (
+        <Shapes
+          variant={variant}
+          a={dark ? C.lime : C.ink}
+          b={C.white}
+          className="pointer-events-none absolute -bottom-2 -right-2 w-[30%] max-w-36"
+        />
+      )}
       <h1 className="relative font-hand text-[clamp(1.7rem,8vw,2.2rem)] font-bold leading-[1.1]">{title}</h1>
       {children && <div className="relative mt-4">{children}</div>}
     </Card>
@@ -303,5 +311,22 @@ export function FerryArt({ color = C.white }: { color?: string }) {
       <path d="M6 56H94L82 78H18Z" fill={C.ink} />
       <path d="M2 86C14 80 22 92 34 86S52 80 64 86 84 92 98 84V96H2Z" fill={C.sky} />
     </g>
+  );
+}
+
+/** กองวัตถุ 3D (Canva) สำหรับมุมการ์ดหัว ใช้บนพื้นสีอ่อนเท่านั้น (multiply) */
+export function Pile3D({ items }: { items: SubjectKey[] }) {
+  const spots = [
+    "right-[-6px] bottom-[-8px] w-[34%] max-w-[150px] rotate-[8deg]",
+    "right-[26%] bottom-[-14px] w-[24%] max-w-[104px] -rotate-[10deg]",
+    "right-[4%] top-[-10px] w-[20%] max-w-[88px] rotate-[14deg]",
+  ];
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      {items.slice(0, 3).map((k, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- รูปเล็ก
+        <img key={k} src={`/art3d/${k}.png`} alt="" className={`float absolute mix-blend-multiply ${spots[i]}`} style={{ animationDelay: `${i * 0.6}s` }} draggable={false} />
+      ))}
+    </div>
   );
 }

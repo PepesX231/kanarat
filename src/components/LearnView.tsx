@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { bestScores, course, makeQuiz, saveBest, SUBJECTS, type QuizItem, type SubjectId, type Unit } from "@/lib/learn";
-import { C, Card, Hero, Shapes, SubjectIcon, SUBJECT } from "./art";
+import { C, Card, Hero, Pile3D, Shapes, SubjectIcon, SUBJECT } from "./art";
 import { Icon } from "./ink";
 
 const SPEEDS = [
@@ -58,7 +58,7 @@ export default function LearnView({ defaultGrade }: { defaultGrade: number | nul
 
   return (
     <div className="flex flex-col gap-5">
-      <Hero title="ห้องเรียน" color={C.ink} variant={2} />
+      <Hero title="ห้องเรียน" color={C.lime} art={<Pile3D items={["math", "sci", "social"]} />} />
 
       <div className="grid grid-cols-6 gap-1 rounded-full bg-white p-1">
         {[1, 2, 3, 4, 5, 6].map((g) => (
