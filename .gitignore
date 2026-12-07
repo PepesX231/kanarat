@@ -44,3 +44,6 @@ next-env.d.ts
 
 # timetable OCR work dir
 /.cache/
+
+# netlify
+.netlify
