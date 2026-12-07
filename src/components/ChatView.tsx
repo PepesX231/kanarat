@@ -60,7 +60,7 @@ export default function ChatView() {
   if (!user || !allowed)
     return (
       <div className="flex flex-col gap-5">
-        <Hero title="แชท" color={C.pink} variant={3} />
+        <Hero title="แชท" color={C.ink} variant={3} />
         <ul className="px-1">
           <Rule icon="lock">{`เฉพาะ @${SCHOOL_DOMAIN}`}</Rule>
           <Rule icon="person">ชื่อจริงจากบัญชีโรงเรียน</Rule>
@@ -103,7 +103,7 @@ export default function ChatView() {
           <h1 className="font-hand font-bold text-[2.2rem] leading-none">แชท</h1>
           <p className="mt-1 text-xs text-black/50">
             {user.name}
-            {backend.mode === "demo" && <span className="ml-1.5 rounded-full bg-[#F3B63F] px-2 py-0.5 font-semibold text-black">โหมดทดลอง</span>}
+            {backend.mode === "demo" && <span className="ml-1.5 rounded-full bg-[#B5D45B] px-2 py-0.5 font-semibold text-black">โหมดทดลอง</span>}
           </p>
         </div>
         <button onClick={() => setCreating(true)} aria-label="สร้างห้อง" className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white">

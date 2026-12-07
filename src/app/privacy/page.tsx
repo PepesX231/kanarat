@@ -52,7 +52,7 @@ export default function PrivacyPage() {
         <Link href="/" className="inline-block rounded-full bg-white px-4 py-1.5 text-sm font-semibold">
           ← กลับหน้าแรก
         </Link>
-        <Card color={C.peach} className="min-h-[132px] p-6 pr-[34%]">
+        <Card color={C.lime} className="min-h-[132px] p-6 pr-[34%]">
           <Shapes variant={2} className="pointer-events-none absolute -bottom-2 -right-2 w-[40%] max-w-48" />
           <h1 className="relative font-hand text-[2.2rem] font-bold leading-[1.1]">ความเป็นส่วนตัว</h1>
         </Card>

@@ -158,7 +158,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
 
   return (
     <section className="flex flex-col gap-4">
-      <Hero title="คนแน่นตรงไหน" color={C.sky} variant={1} />
+      <Hero title="คนแน่นตรงไหน" color={C.lime} variant={1} />
       <DayStrip
         day={day}
         today={now.dayIndex <= 4 ? now.dayIndex : undefined}
@@ -176,7 +176,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
             setPlaying(!playing);
           }}
           aria-label={playing ? "หยุดเล่นทั้งวัน" : "เล่นทั้งวัน"}
-          className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1D1D1F] text-white"
+          className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#141414] text-white"
         >
           <Icon name={playing ? "pause" : "play"} size={20} />
         </button>
@@ -186,16 +186,16 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
             <span className="truncate text-sm font-semibold text-black/60">{moment?.label}</span>
           </div>
           <div className="relative mt-1 h-11">
-            <div className="absolute inset-x-[15px] top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#ECE6DB]">
-              <div className="h-full rounded-full bg-[#F3B63F] transition-[width]" style={{ width: `${(idx / Math.max(1, moments.length - 1)) * 100}%` }} />
+            <div className="absolute inset-x-[15px] top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#E2E9CF]">
+              <div className="h-full rounded-full bg-[#B5D45B] transition-[width]" style={{ width: `${(idx / Math.max(1, moments.length - 1)) * 100}%` }} />
             </div>
             <div className="absolute inset-x-[15px] top-1/2 flex -translate-y-1/2 justify-between" aria-hidden>
               {moments.map((m, i) => (
-                <i key={m.key} className={`h-2 w-2 rounded-full ${i <= idx ? "bg-[#1D1D1F]" : "bg-black/20"}`} />
+                <i key={m.key} className={`h-2 w-2 rounded-full ${i <= idx ? "bg-[#141414]" : "bg-black/20"}`} />
               ))}
             </div>
             <span
-              className="pointer-events-none absolute top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-white bg-[#1D1D1F] transition-[left]"
+              className="pointer-events-none absolute top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-white bg-[#141414] transition-[left]"
               style={{ left: `calc(15px + (100% - 30px) * ${idx / Math.max(1, moments.length - 1)})` }}
               aria-hidden
             />
@@ -300,7 +300,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
             {myMain.from.label} → {myMain.to.label}
           </p>
           <div className="mt-3 flex items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-full bg-[#F3B63F] px-3 py-1.5 text-sm font-bold text-black">
+            <span className="flex items-center gap-1.5 rounded-full bg-[#B5D45B] px-3 py-1.5 text-sm font-bold text-black">
               <Icon name="clock" size={16} /> {advice.normal} นาที
             </span>
             {advice.worst >= 2 && advice.worstEdge && (
@@ -333,10 +333,10 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
                 <div className="flex items-baseline gap-2 text-sm">
                   <b className="w-4 shrink-0 tabular-nums">{i + 1}</b>
                   <span className="min-w-0 flex-1 truncate font-semibold">{h.edge.name}</span>
-                  {h.floors && <span className="shrink-0 rounded-full bg-[#F7F2EA] px-2 text-xs font-semibold">ชั้น {floorRange(h.floors)}</span>}
+                  {h.floors && <span className="shrink-0 rounded-full bg-[#EDF2DF] px-2 text-xs font-semibold">ชั้น {floorRange(h.floors)}</span>}
                   <span className="shrink-0 text-xs tabular-nums text-black/50">{Math.round(h.people).toLocaleString("th-TH")} คน</span>
                 </div>
-                <div className="ml-6 mt-1.5 h-3 overflow-hidden rounded-full bg-[#F7F2EA]">
+                <div className="ml-6 mt-1.5 h-3 overflow-hidden rounded-full bg-[#EDF2DF]">
                   <div
                     className="h-full rounded-full transition-[width] duration-500"
                     style={{ width: `${Math.max(6, (h.people / Math.max(1, ...hot.slice(0, 5).map((x) => x.people))) * 100)}%`, background: LEVELS[h.level].color }}
@@ -358,7 +358,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
               aria-pressed={selected === b.id}
               className="press flex flex-col items-stretch gap-1"
             >
-              <span className={`flex flex-col gap-[3px] rounded-[10px] p-[3px] ${selected === b.id ? "bg-[#1D1D1F]" : "bg-[#F7F2EA]"}`}>
+              <span className={`flex flex-col gap-[3px] rounded-[10px] p-[3px] ${selected === b.id ? "bg-[#141414]" : "bg-[#EDF2DF]"}`}>
                 {Array.from({ length: b.floors }, (_, i) => b.floors - i).map((f) => {
                   const fl = floors.get(b.id + "-" + f);
                   return <i key={f} className="h-[14px] rounded-[5px]" style={{ background: fl ? LEVELS[fl.level].color : "#fff" }} />;
@@ -384,7 +384,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
         </label>
         {found?.error && <p className="mt-2 px-2 text-sm font-semibold">ไม่พบห้องนี้ ลองพิมพ์เลข 3 หลัก</p>}
         {found && !found.error && (
-          <Card color={C.lilac} className="rise mt-3 p-5 text-white">
+          <Card color={C.ink} className="rise mt-3 p-5 text-white">
             <p className="font-hand text-2xl font-bold leading-tight">{found.place.label}</p>
             {found.place.sub && <p className="text-sm font-semibold text-white/80">{found.place.sub}</p>}
             <div className="mt-3 grid grid-cols-2 gap-2 text-black">

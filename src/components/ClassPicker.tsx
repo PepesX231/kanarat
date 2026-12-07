@@ -19,7 +19,7 @@ export default function ClassPicker({
 
   return (
     <div className="flex flex-col gap-6">
-      <Hero title="อยู่ห้องไหน" color={C.mustard} variant={1} />
+      <Hero title="อยู่ห้องไหน" color={C.lime} variant={1} />
 
       <div>
         <p className="mb-2 px-1 text-sm font-semibold text-black/55">ชั้น</p>
@@ -28,7 +28,7 @@ export default function ClassPicker({
             <button
               key={g}
               onClick={() => setGrade(g)}
-              className={`h-12 rounded-full text-[15px] font-semibold ${grade === g ? "bg-[#1D1D1F] text-white" : "bg-white"}`}
+              className={`h-12 rounded-full text-[15px] font-semibold ${grade === g ? "bg-[#141414] text-white" : "bg-white"}`}
             >
               ม.{g}
             </button>
@@ -44,7 +44,7 @@ export default function ClassPicker({
               <button
                 key={r}
                 onClick={() => onPick(`${grade}/${r}`)}
-                className={`h-12 rounded-full text-[15px] font-semibold ${current === `${grade}/${r}` ? "bg-[#1D1D1F] text-white" : "bg-white active:bg-coral"}`}
+                className={`h-12 rounded-full text-[15px] font-semibold ${current === `${grade}/${r}` ? "bg-[#141414] text-white" : "bg-white active:bg-coral"}`}
               >
                 {r}
               </button>

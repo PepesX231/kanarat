@@ -4,17 +4,18 @@ import type { CSSProperties, ReactNode } from "react";
 
 /** จานสีของเว็บ */
 export const C = {
-  ink: "#1D1D1F",
-  cream: "#F7F2EA",
+  ink: "#141414",
+  cream: "#EDF2DF",
+  pale: "#E2E9CF",
   white: "#FFFFFF",
   pink: "#F07C8C",
   lilac: "#8B84F0",
-  mustard: "#F3B63F",
+  mustard: "#B5D45B",
   teal: "#2E7A66",
   mint: "#CDEBDD",
   sky: "#7DBDF2",
   peach: "#F6A46B",
-  lime: "#C2DB5C",
+  lime: "#B5D45B",
   red: "#E5483B",
 };
 
@@ -26,20 +27,20 @@ export type SubjectKey =
   | "thai" | "math" | "sci" | "social" | "eng" | "pe" | "art" | "work" | "lang" | "flag" | "lunch" | "home" | "activity" | "other";
 
 export const SUBJECT: Record<SubjectKey, { name: string; color: string; soft: string }> = {
-  thai: { name: "ภาษาไทย", color: C.pink, soft: "#FCDDE2" },
-  math: { name: "คณิตศาสตร์", color: C.lilac, soft: "#DEDCFC" },
-  sci: { name: "วิทยาศาสตร์", color: "#4DB485", soft: "#D3EFE1" },
-  social: { name: "สังคมศึกษา", color: C.mustard, soft: "#FCEBC5" },
-  eng: { name: "ภาษาอังกฤษ", color: C.sky, soft: "#D8EBFC" },
-  pe: { name: "สุขศึกษา พละ", color: C.peach, soft: "#FDE3D0" },
-  art: { name: "ศิลปะ ดนตรี", color: "#E57BB5", soft: "#F9DCEC" },
-  work: { name: "การงาน เทคโน", color: C.lime, soft: "#EDF4CF" },
-  lang: { name: "ภาษาต่างประเทศ", color: "#5CC4BB", soft: "#D5F0ED" },
-  flag: { name: "หน้าเสาธง", color: C.pink, soft: "#FCDDE2" },
-  lunch: { name: "พักกลางวัน", color: C.mustard, soft: "#FCEBC5" },
-  home: { name: "โฮมรูม", color: C.lilac, soft: "#E9E7FB" },
-  activity: { name: "กิจกรรม", color: C.peach, soft: "#FDE3D0" },
-  other: { name: "อื่น ๆ", color: "#BDB6A8", soft: "#ECE6DB" },
+  thai: { name: "ภาษาไทย", color: C.lime, soft: C.pale },
+  math: { name: "คณิตศาสตร์", color: C.lime, soft: C.pale },
+  sci: { name: "วิทยาศาสตร์", color: C.lime, soft: C.pale },
+  social: { name: "สังคมศึกษา", color: C.lime, soft: C.pale },
+  eng: { name: "ภาษาอังกฤษ", color: C.lime, soft: C.pale },
+  pe: { name: "สุขศึกษา พละ", color: C.lime, soft: C.pale },
+  art: { name: "ศิลปะ ดนตรี", color: C.lime, soft: C.pale },
+  work: { name: "การงาน เทคโน", color: C.lime, soft: C.pale },
+  lang: { name: "ภาษาต่างประเทศ", color: C.lime, soft: C.pale },
+  flag: { name: "หน้าเสาธง", color: C.lime, soft: C.pale },
+  lunch: { name: "พักกลางวัน", color: C.lime, soft: C.pale },
+  home: { name: "โฮมรูม", color: C.lime, soft: C.pale },
+  activity: { name: "กิจกรรม", color: C.lime, soft: C.pale },
+  other: { name: "อื่น ๆ", color: C.lime, soft: C.pale },
 };
 
 const BY_CODE: Record<string, SubjectKey> = { ท: "thai", ค: "math", ว: "sci", ส: "social", อ: "eng", พ: "pe", ศ: "art", ง: "work", จ: "lang", ญ: "lang", ฝ: "lang", ก: "activity", I: "other" };
@@ -276,9 +277,15 @@ export function Card({ children, color = C.white, className = "", style }: { chi
 
 /** หัวหน้าแต่ละแท็บ: ชื่ออย่างเดียว ตัวใหญ่ + รูปทรงมุมขวา */
 export function Hero({ title, color, variant = 0, children }: { title: string; color: string; variant?: number; children?: ReactNode }) {
+  const dark = color === C.ink;
   return (
-    <Card color={color} className="rise min-h-[128px] p-6 pr-[26%]">
-      <Shapes variant={variant} className="pointer-events-none absolute -bottom-2 -right-2 w-[30%] max-w-36" />
+    <Card color={color} className={`rise min-h-[128px] p-6 pr-[26%] ${dark ? "text-white" : ""}`}>
+      <Shapes
+        variant={variant}
+        a={dark ? C.lime : C.ink}
+        b={C.white}
+        className="pointer-events-none absolute -bottom-2 -right-2 w-[30%] max-w-36"
+      />
       <h1 className="relative font-hand text-[clamp(1.7rem,8vw,2.2rem)] font-bold leading-[1.1]">{title}</h1>
       {children && <div className="relative mt-4">{children}</div>}
     </Card>

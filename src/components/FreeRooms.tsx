@@ -16,11 +16,11 @@ export function PeriodStrip({ period, onPick, nowIdx }: { period: number; onPick
           key={p.i}
           onClick={() => onPick(p.i)}
           aria-pressed={period === p.i}
-          className={`press relative flex h-14 flex-col items-center justify-center rounded-2xl leading-tight ${period === p.i ? "bg-[#1D1D1F] text-white" : "bg-white"}`}
+          className={`press relative flex h-14 flex-col items-center justify-center rounded-2xl leading-tight ${period === p.i ? "bg-[#141414] text-white" : "bg-white"}`}
         >
           <span className={`text-[11px] font-semibold ${period === p.i ? "text-white/60" : "text-black/50"}`}>คาบ {p.key}</span>
           <b className="text-sm tabular-nums">{p.time.split("-")[0]}</b>
-          {p.i === nowIdx && <i className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#F3B63F]" aria-label="ตอนนี้" />}
+          {p.i === nowIdx && <i className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#B5D45B]" aria-label="ตอนนี้" />}
         </button>
       ))}
     </div>

@@ -17,10 +17,10 @@ export function DayStrip({ day, today, onPick }: { day: number; today?: number; 
           aria-selected={day === i}
           aria-label={`วัน${DAY_NAMES[i]}`}
           onClick={() => onPick(i)}
-          className={`press relative h-11 rounded-full text-[15px] font-bold transition-colors ${day === i ? "bg-[#1D1D1F] text-white" : "text-black/70"}`}
+          className={`press relative h-11 rounded-full text-[15px] font-bold transition-colors ${day === i ? "bg-[#141414] text-white" : "text-black/70"}`}
         >
           {d}
-          {today === i && <i className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-[#F3B63F]" aria-label="วันนี้" />}
+          {today === i && <i className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-[#B5D45B]" aria-label="วันนี้" />}
         </button>
       ))}
     </div>
@@ -74,31 +74,30 @@ export default function WeekView({ cls, now }: { cls: ClassTimetable; now: { day
                 <span className="mt-1 text-[11px] tabular-nums text-black/45">{end}</span>
               </div>
               <div
-                className={`relative min-w-0 flex-1 overflow-hidden rounded-[22px] p-3 pl-3.5 ${on ? "ring-[3px] ring-[#1D1D1F]" : ""}`}
-                style={{ background: on ? SUBJECT[k].color : SUBJECT[k].soft }}
+                className={`relative min-w-0 flex-1 overflow-hidden rounded-[22px] p-3 pl-3.5 ${on ? "bg-[#141414] text-white" : "bg-white"}`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white">
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${on ? "bg-white" : "bg-[#EDF2DF]"}`}>
                     <SubjectIcon k={k} className="h-9 w-9" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-black/55">
+                    <p className={`text-[11px] font-semibold ${on ? "text-[#B5D45B]" : "text-black/50"}`}>
                       {on ? "ตอนนี้" : periodLabel(i)}
                       {s.code ? `  ${s.code}` : ""}
                     </p>
                     <p className="text-[17px] font-bold leading-tight">{name}</p>
-                    {teacher && <p className="truncate text-[13px] text-black/65">{teacher}</p>}
+                    {teacher && <p className={`truncate text-[13px] ${on ? "text-white/65" : "text-black/60"}`}>{teacher}</p>}
                   </div>
                   {s.room && (
-                    <span className="flex min-w-14 shrink-0 flex-col items-center rounded-2xl bg-[#1D1D1F] px-2.5 py-1.5 text-white">
-                      <span className="text-[10px] leading-none text-white/60">ห้อง</span>
+                    <span className={`flex min-w-14 shrink-0 flex-col items-center rounded-2xl px-2.5 py-1.5 ${on ? "bg-[#B5D45B] text-[#141414]" : "bg-[#141414] text-white"}`}>
+                      <span className="text-[10px] leading-none opacity-60">ห้อง</span>
                       <b className="text-lg leading-tight tabular-nums">{s.room}</b>
                     </span>
                   )}
                 </div>
                 {on && (
-                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-black/15" aria-hidden>
-                    <div className="h-full rounded-full bg-[#1D1D1F]" style={{ width: `${Math.round(progress * 100)}%` }} />
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
+                    <div className="h-full rounded-full bg-[#B5D45B]" style={{ width: `${Math.round(progress * 100)}%` }} />
                   </div>
                 )}
               </div>

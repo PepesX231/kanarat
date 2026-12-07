@@ -5,20 +5,20 @@
   --font-hand: var(--font-display), var(--font-plex), sans-serif;
   --color-ink: #000000;
   --color-paper: #ffffff;
-  --color-coral: #f07c8c;
+  --color-coral: #b5d45b;
   --color-blush: #ffa3b5;
   --color-deep: #0a2a8f;
   --color-calm: #2fb36d;
   --color-busy: #f4b400;
   --color-packed: #e5432f;
-  --color-mist: #ece6db;
-  --color-cream: #f7f2ea;
+  --color-mist: #e2e9cf;
+  --color-cream: #edf2df;
 }
 
 body {
   font-family: var(--font-sans);
-  background: #f7f2ea;
-  color: #1d1d1f;
+  background: #edf2df;
+  color: #141414;
 }
 
 /* ปุ่มกดบนมือถือ: ไม่มีกรอบสีฟ้าตอนแตะ */

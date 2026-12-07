@@ -12,8 +12,8 @@ export default function FindView({ now }: { now: { dayIndex: number; minutes: nu
   const teacher = mode === "teacher";
   return (
     <div className="flex flex-col gap-5">
-      <Hero title={teacher ? "ครูอยู่ห้องไหน" : "ห้องไหนว่าง"} color={teacher ? C.mustard : C.mint} variant={teacher ? 3 : 0}>
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-white p-1">
+      <Hero title={teacher ? "ครูอยู่ห้องไหน" : "ห้องไหนว่าง"} color={teacher ? C.lime : C.ink} variant={teacher ? 3 : 0}>
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 text-[#141414]">
           {(
             [
               ["teacher", "person", "หาครู"],
@@ -24,7 +24,7 @@ export default function FindView({ now }: { now: { dayIndex: number; minutes: nu
               key={k}
               onClick={() => setMode(k)}
               aria-pressed={mode === k}
-              className={`press flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold ${mode === k ? "bg-[#1D1D1F] text-white" : ""}`}
+              className={`press flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold ${mode === k ? "bg-[#141414] text-white" : ""}`}
             >
               <Icon name={icon} size={18} />
               {label}

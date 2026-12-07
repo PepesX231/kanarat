@@ -42,10 +42,10 @@ export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { da
 
       <div className="flex flex-col gap-3">
         <Info
-          color="#BFE0FF"
+          color={C.lime}
           on={open === "rain"}
           onClick={() => toggle("rain")}
-          art={<Ring pct={w ? w.topRain : 0} color={C.sky} />}
+          art={<Ring pct={w ? w.topRain : 0} color={C.ink} />}
           label={w?.evening ? "ฝนพรุ่งนี้" : "ฝนวันนี้"}
           value={w ? `${w.topRain}%` : null}
           unit="โอกาสฝนตก"
@@ -55,7 +55,7 @@ export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { da
         </Info>
 
         <Info
-          color={a ? `${AIR_COLOR[a.key]}55` : "#eee"}
+          color={C.white}
           on={open === "air"}
           onClick={() => toggle("air")}
           art={<Gauge value={air.data?.pm25 ?? 0} color={a ? AIR_COLOR[a.key] : "#ddd"} />}
@@ -69,7 +69,7 @@ export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { da
         </Info>
 
         <Info
-          color={f ? `${FERRY_COLOR[f.status]}55` : "#FFF1C9"}
+          color={C.white}
           on={open === "ferry"}
           onClick={() => toggle("ferry")}
           art={
@@ -135,7 +135,7 @@ function Info({
           )}
           {text && <span className="block text-sm font-semibold leading-snug">{text}</span>}
         </span>
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white transition-transform ${on ? "rotate-45" : ""}`}>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#141414] text-white transition-transform ${on ? "rotate-45" : ""}`}>
           <Icon name="plus" size={16} />
         </span>
       </button>
@@ -177,7 +177,7 @@ function Gauge({ value, color }: { value: number; color: string }) {
   const ang = Math.PI * (1 - t);
   return (
     <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
-      <path d="M12 64a38 38 0 0 1 76 0" fill="none" stroke="#fff" strokeWidth="16" strokeLinecap="round" />
+      <path d="M12 64a38 38 0 0 1 76 0" fill="none" stroke={C.cream} strokeWidth="16" strokeLinecap="round" />
       <path d="M12 64a38 38 0 0 1 76 0" fill="none" stroke={color} strokeWidth="16" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(1, t * 100)} 100`} />
       <line x1="50" y1="64" x2={50 + 30 * Math.cos(ang)} y2={64 - 30 * Math.sin(ang)} stroke={C.ink} strokeWidth="7" strokeLinecap="round" />
       <circle cx="50" cy="64" r="9" fill={C.ink} />

@@ -119,7 +119,7 @@ export default function App() {
         </footer>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md rounded-t-[28px] bg-[#1D1D1F] px-2 pt-2 pb-[calc(0.5rem+var(--dock)+env(safe-area-inset-bottom))] text-white">
+      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md rounded-t-[28px] bg-[#141414] px-2 pt-2 pb-[calc(0.5rem+var(--dock)+env(safe-area-inset-bottom))] text-white">
         <div className="flex justify-between">
           {TABS.map(([key, icon, label]) => {
             const on = tab === key;
@@ -130,7 +130,7 @@ export default function App() {
                 aria-current={on ? "page" : undefined}
                 className="press flex h-14 flex-1 flex-col items-center justify-center gap-1"
               >
-                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${on ? "bg-[#F3B63F] text-[#1D1D1F]" : "text-white/70"}`}>
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${on ? "bg-[#B5D45B] text-[#141414]" : "text-white/70"}`}>
                   {key === "music" && music.playing && !on ? (
                     <span className="eq flex h-5 items-end gap-[3px]" aria-label="กำลังเล่นเพลง">
                       <i className="block h-5 w-[3px] rounded-full bg-white" />

@@ -55,7 +55,7 @@ export function BuildingCard({ b, uses, onlyFree = false }: { b: BuildingRooms; 
       <div className="flex flex-col gap-1.5 p-3">
         {b.floors.map((f) => (
           <div key={f.floor} className="flex items-stretch gap-2">
-            <span className="flex w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-[#1D1D1F] text-white">
+            <span className="flex w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-[#141414] text-white">
               <span className="text-[9px] leading-none text-white/60">ชั้น</span>
               <b className="text-sm leading-tight">{f.floor}</b>
             </span>
@@ -98,7 +98,7 @@ function RoomCell({ room, use, dim, onClick, active }: { room: string; use?: Roo
       onClick={onClick}
       aria-label={`ห้อง ${room} ${free ? "ว่าง" : "มีคนใช้"}`}
       className={`flex min-w-[3.6rem] flex-1 basis-[3.6rem] flex-col items-center press rounded-xl px-1 py-1 leading-tight transition-shadow ${
-        active ? "ring-[3px] ring-[#1D1D1F]" : ""
+        active ? "ring-[3px] ring-[#141414]" : ""
       }`}
       style={{ background: free ? "#7DDC8B" : "#ececec" }}
     >

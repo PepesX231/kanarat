@@ -58,18 +58,18 @@ export default function LearnView({ defaultGrade }: { defaultGrade: number | nul
 
   return (
     <div className="flex flex-col gap-5">
-      <Hero title="ห้องเรียน" color={C.lilac} variant={2} />
+      <Hero title="ห้องเรียน" color={C.ink} variant={2} />
 
       <div className="grid grid-cols-6 gap-1 rounded-full bg-white p-1">
         {[1, 2, 3, 4, 5, 6].map((g) => (
-          <button key={g} onClick={() => setGrade(g)} className={`press h-11 rounded-full text-sm font-bold ${grade === g ? "bg-[#1D1D1F] text-white" : "text-black/70"}`}>
+          <button key={g} onClick={() => setGrade(g)} className={`press h-11 rounded-full text-sm font-bold ${grade === g ? "bg-[#141414] text-white" : "text-black/70"}`}>
             ม.{g}
           </button>
         ))}
       </div>
       <div className="-mt-2 grid grid-cols-2 gap-1 rounded-full bg-white p-1">
         {([1, 2] as const).map((t) => (
-          <button key={t} onClick={() => setTerm(t)} className={`press h-10 rounded-full text-sm font-semibold ${term === t ? "bg-[#1D1D1F] text-white" : "text-black/70"}`}>
+          <button key={t} onClick={() => setTerm(t)} className={`press h-10 rounded-full text-sm font-semibold ${term === t ? "bg-[#141414] text-white" : "text-black/70"}`}>
             เทอม {t}
           </button>
         ))}
@@ -83,7 +83,7 @@ export default function LearnView({ defaultGrade }: { defaultGrade: number | nul
               key={s.id}
               onClick={() => setSubject(s.id)}
               aria-pressed={on}
-              className={`press flex flex-col items-center gap-1.5 rounded-[20px] px-1 py-2.5 transition-colors ${on ? "ring-[3px] ring-[#1D1D1F]" : ""}`}
+              className={`press flex flex-col items-center gap-1.5 rounded-[20px] px-1 py-2.5 transition-colors ${on ? "ring-[3px] ring-[#141414]" : ""}`}
               style={{ background: on ? SUBJECT[s.art].soft : "#fff" }}
             >
               <SubjectIcon k={s.art} className="h-10 w-10" />
@@ -113,8 +113,8 @@ export default function LearnView({ defaultGrade }: { defaultGrade: number | nul
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold leading-snug">{u.title}</span>
                     <span className="mt-1 flex flex-wrap gap-1">
-                      <span className="rounded-full bg-[#F7F2EA] px-2 py-0.5 text-[11px] font-semibold">{u.points.length} หัวข้อ</span>
-                      {u.gen && <span className="rounded-full bg-[#F7F2EA] px-2 py-0.5 text-[11px] font-semibold">โจทย์สุ่มใหม่ทุกครั้ง</span>}
+                      <span className="rounded-full bg-[#EDF2DF] px-2 py-0.5 text-[11px] font-semibold">{u.points.length} หัวข้อ</span>
+                      {u.gen && <span className="rounded-full bg-[#EDF2DF] px-2 py-0.5 text-[11px] font-semibold">โจทย์สุ่มใหม่ทุกครั้ง</span>}
                     </span>
                   </span>
                   {best[u.id] !== undefined ? (
@@ -158,7 +158,7 @@ function Lesson({ unit, subject, grade, best, onBack, onStart }: { unit: Unit; s
       <BackBar onBack={onBack} label="บทเรียนทั้งหมด" />
       <Card color={SUBJECT[art].color} className="rise min-h-[150px] p-5 pr-[30%]">
         <div className="flex gap-1.5">
-          <span className="rounded-full bg-[#1D1D1F] px-3 py-1 text-xs font-semibold text-white">ม.{grade}</span>
+          <span className="rounded-full bg-[#141414] px-3 py-1 text-xs font-semibold text-white">ม.{grade}</span>
           <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-semibold">{SUBJECTS.find((s) => s.id === subject)?.name}</span>
         </div>
         <h1 className="relative mt-3 font-hand text-[2rem] font-bold leading-[1.15]">{unit.title}</h1>
@@ -170,7 +170,7 @@ function Lesson({ unit, subject, grade, best, onBack, onStart }: { unit: Unit; s
       <ol className="flex flex-col gap-2.5">
         {unit.points.map((pt, i) => (
           <li key={i} className="flex gap-3 rounded-[20px] bg-white p-3.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1D1D1F] font-hand text-lg font-bold text-white">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141414] font-hand text-lg font-bold text-white">
               {i + 1}
             </span>
             <p className="pt-0.5 text-[15px] leading-relaxed">{pt}</p>
@@ -199,7 +199,7 @@ function Lesson({ unit, subject, grade, best, onBack, onStart }: { unit: Unit; s
             <button
               key={s.id}
               onClick={() => setSpeed(s)}
-              className={`press flex h-12 items-center gap-2 rounded-2xl px-3.5 text-left text-sm font-semibold ${speed.id === s.id ? "bg-[#1D1D1F] text-white" : "bg-[#F7F2EA]"}`}
+              className={`press flex h-12 items-center gap-2 rounded-2xl px-3.5 text-left text-sm font-semibold ${speed.id === s.id ? "bg-[#141414] text-white" : "bg-[#EDF2DF]"}`}
             >
               <Icon name={s.sec ? "timer" : "clock"} size={18} />
               {s.label}
@@ -307,7 +307,7 @@ function Quiz({ unit, subject, grade, speed, onQuit, onDone }: { unit: Unit; sub
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap gap-1.5 text-xs font-bold">
-              <span className="rounded-full bg-[#1D1D1F] px-2.5 py-0.5 text-white tabular-nums">
+              <span className="rounded-full bg-[#141414] px-2.5 py-0.5 text-white tabular-nums">
                 ข้อ {i + 1}/{items.length}
               </span>
               <span className="rounded-full bg-white/70 px-2.5 py-0.5">{item.unit}</span>
@@ -363,7 +363,7 @@ function Result({ unit, answers, ms, speed, subject, onRetry, onBack }: { unit: 
   const art = SUBJECTS.find((s) => s.id === subject)!.art;
   return (
     <div className="flex flex-col gap-4">
-      <Card color={great ? C.mustard : score >= 5 ? SUBJECT[art].color : C.sky} className="rise p-5">
+      <Card color={score >= 5 ? C.lime : C.white} className="rise p-5">
         <Shapes variant={great ? 3 : 0} className="pointer-events-none absolute -right-3 -top-3 w-36" />
         <p className="relative pr-28 text-sm font-bold">{unit.title}</p>
         <p className="relative mt-2 font-hand text-[4.5rem] font-bold leading-none tabular-nums">
@@ -377,7 +377,7 @@ function Result({ unit, answers, ms, speed, subject, onRetry, onBack }: { unit: 
         </div>
         <p className="relative mt-3 text-lg font-bold">{great ? "เก่งมาก!" : score >= 5 ? "ผ่าน ลองอีกรอบให้ได้ 8+" : "ทบทวนสรุปแล้วลองใหม่นะ"}</p>
         <div className="relative mt-2 flex flex-wrap gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1D1D1F] px-3 py-1 text-xs font-semibold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141414] px-3 py-1 text-xs font-semibold text-white">
             <Icon name="clock" size={14} /> {fmtMs(ms)}
           </span>
           <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-semibold">{speed.label}</span>

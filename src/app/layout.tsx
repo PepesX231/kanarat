@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F7F2EA",
+  themeColor: "#EDF2DF",
   width: "device-width",
   initialScale: 1,
 };
@@ -46,7 +46,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" data-badge={process.env.NETLIFY ? "" : undefined} className={`${body.variable} ${display.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[#F7F2EA] text-black">
+      <body className="min-h-full bg-[#EDF2DF] text-black">
         <InkDefs />
         {children}
       </body>
