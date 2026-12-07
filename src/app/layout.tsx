@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Thai, Prompt } from "next/font/google";
 import { InkDefs } from "@/components/ink";
 import InstallApp from "@/components/InstallApp";
+import { preload } from "react-dom";
 import "./globals.css";
 
 const body = IBM_Plex_Sans_Thai({
@@ -45,6 +46,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // โลโก้ K ในหน้าเปิดเว็บต้องมาทันที
+  preload("/brand/k-logo.webp", { as: "image", fetchPriority: "high" });
   return (
     <html lang="th" data-badge={process.env.NETLIFY ? "" : undefined} className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full bg-[#EDF2DF] text-black">

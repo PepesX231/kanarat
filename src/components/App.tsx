@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { bangkokNow, findClass } from "@/lib/timetable";
 import ChatView, { useMe } from "./ChatView";
 import MeView from "./MeView";
@@ -13,7 +13,7 @@ import LearnView from "./LearnView";
 import { Icon, NavIcon, type NavIconName } from "./ink";
 import MusicView, { usePlayer } from "./MusicView";
 import TodayView from "./TodayView";
-import WaterScene from "./WaterScene";
+import Splash from "./Splash";
 
 type Tab = "me" | "profile" | "map" | "learn" | "music" | "chat" | "find";
 const CLASS_KEY = "kanarat-class";
@@ -45,10 +45,10 @@ export default function App() {
     setClassId(localStorage.getItem(CLASS_KEY));
     setNow(bangkokNow());
     setMounted(true);
-    // หน้าโหลดใต้น้ำ: โชว์ครั้งแรกของการเปิดเว็บ แล้วข้ามไป
+    // หน้าเปิดเว็บ (K เด้ง): โชว์ครั้งแรกของการเปิดเว็บ แล้วข้ามไป
     splashSeen.current ??= sessionStorage.getItem(SPLASH_KEY) === "1";
     sessionStorage.setItem(SPLASH_KEY, "1");
-    const s = setTimeout(() => setSplash(false), splashSeen.current ? 0 : 1600);
+    if (splashSeen.current) setSplash(false);
     const t = setInterval(() => setNow(bangkokNow()), 30_000);
     // เปิดจากแจ้งเตือนแชท
     if (new URLSearchParams(location.search).has("room")) setTab("chat");
@@ -59,7 +59,6 @@ export default function App() {
     // ลง service worker ไว้ก่อน กดกระดิ่งแล้วจะเร็ว
     navigator.serviceWorker?.register("/sw.js").catch(() => {});
     return () => {
-      clearTimeout(s);
       clearInterval(t);
       navigator.serviceWorker?.removeEventListener("message", onMsg);
     };
@@ -72,16 +71,10 @@ export default function App() {
   };
 
   const cls = findClass(classId);
+  const endSplash = useCallback(() => setSplash(false), []);
 
-  if (!mounted || splash)
-    return (
-      <WaterScene className="fixed inset-0">
-        <div className="absolute inset-x-0 bottom-[16%] text-center text-white">
-          <p className="font-hand font-bold text-4xl">คณะราษฎร์วันนี้</p>
-          <p className="mt-2 text-sm text-white/60">กำลังดำน้ำลงไปเอาตาราง…</p>
-        </div>
-      </WaterScene>
-    );
+  if (!mounted) return <div className="fixed inset-0 bg-[#EDF2DF]" />;
+  if (splash) return <Splash onDone={endSplash} />;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-[calc(6.5rem+var(--dock)+var(--bar)+env(safe-area-inset-bottom))]">

@@ -113,3 +113,43 @@ html[data-badge] {
 @media (prefers-reduced-motion: reduce) {
   .spin-slow, .sheet-up, .live-dot { animation: none; }
 }
+
+/* ---------- หน้าเปิดเว็บ (K เด้ง > ซูมออก > พิมพ์ชื่อ > ขีดเส้นใต้) ---------- */
+.splash-k {
+  transform-origin: center;
+  animation: k-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both, k-zoom 0.55s 0.65s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes k-pop {
+  from { transform: translateX(var(--k-center, 7.9rem)) scale(0); }
+  to { transform: translateX(var(--k-center, 7.9rem)) scale(2.3); }
+}
+@keyframes k-zoom {
+  from { transform: translateX(var(--k-center, 7.9rem)) scale(2.3); }
+  to { transform: translateX(0) scale(1); }
+}
+.splash-line {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.splash-line.on { animation: line-in 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes line-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* "ตึม": ทั้งโลโก้ยุบนิดแล้วเด้ง ตอนขีดเส้นใต้เสร็จ */
+.splash:has(.splash-line.on) > span { animation: thump 0.35s 0.22s ease-out both; }
+@keyframes thump {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+.splash-caret { animation: caret 0.5s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.splash-out { animation: splash-out 0.35s ease-in both; }
+@keyframes splash-out {
+  to { opacity: 0; transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-k, .splash-k *, .splash-line.on, .splash > span, .splash-out { animation: none !important; transform: none !important; }
+  .splash-line { transform: none; }
+}

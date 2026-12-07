@@ -70,13 +70,13 @@ export default function InstallApp() {
     // ยังไม่ได้ติดตั้ง: แถบติดตั้งค้างไว้ตลอด (เฉพาะหน้าแอป) และเปิดแผ่นติดตั้งให้เองครั้งแรกของการเข้าเว็บ
     const onApp = url.pathname === "/";
     // รอหน้าโหลดใต้น้ำจบก่อน
-    const showBar = window.setTimeout(() => setBar(onApp), 1700);
+    const showBar = window.setTimeout(() => setBar(onApp), sessionStorage.getItem("kanarat-splash") === "1" ? 0 : 3100);
     let auto = 0;
     if (onApp && !wantsInstall && sessionStorage.getItem(SHOWN_KEY) !== "1") {
       auto = window.setTimeout(() => {
         sessionStorage.setItem(SHOWN_KEY, "1");
         setOpen(true);
-      }, 2200);
+      }, 3800);
     }
     if (wantsInstall) {
       sessionStorage.setItem(SHOWN_KEY, "1");
