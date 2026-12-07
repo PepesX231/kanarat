@@ -4,6 +4,14 @@ import { DAY_NAMES, nowInfo, periodLabel, subjectName, type ClassTimetable, type
 import { Card, Mascot, SubjectArt, subjectKey, SUBJECT } from "./art";
 import { Icon } from "./ink";
 
+// ชื่อวิชาภาษาไทยตัดคำกลางคำไม่ได้ (เช่น "วิทยาศาสตร์") เลยย่อตัวหนังสือตามคำที่ยาวที่สุดให้พอดีบรรทัด
+const MARKS = /[ัิ-ฺ็-๎]/g;
+function titleSize(title: string) {
+  const words = [...new Intl.Segmenter("th", { granularity: "word" }).segment(title)].map((w) => w.segment);
+  const longest = Math.max(1, ...words.map((w) => w.replace(MARKS, "").length));
+  return longest <= 8 ? "2.4rem" : `${Math.max(1.5, (2.4 * 7.8) / longest).toFixed(2)}rem`;
+}
+
 export function fmtMin(min: number) {
   return `${String(Math.floor(min / 60)).padStart(2, "0")}.${String(min % 60).padStart(2, "0")}`;
 }
@@ -53,7 +61,9 @@ export default function NowCard({ cls, now }: { cls: ClassTimetable; now: { dayI
         <Icon name="clock" size={14} />
         {kicker}
       </p>
-      <h1 className="relative mt-2 font-hand text-[2.4rem] leading-[1.05] break-words">{title}</h1>
+      <h1 className="relative mt-2 font-hand leading-[1.05] break-words" style={{ fontSize: titleSize(title) }}>
+        {title}
+      </h1>
       {sub && <p className="relative mt-1.5 text-[15px] font-semibold">{sub}</p>}
       {next && (
         <p className="relative z-10 mt-4 inline-flex max-w-[150%] items-center gap-2 rounded-full border-2 border-black bg-white px-3 py-1 text-sm">
