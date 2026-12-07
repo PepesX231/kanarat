@@ -48,9 +48,9 @@ npm run dev
 
 ## เอาขึ้นเว็บจริง
 
-**ตอนนี้ขึ้นแล้วที่ https://kanarat-today.netlify.app** (Netlify ฟรี ตั้งค่า build ไว้ใน `netlify.toml`) ป้าย "Powered by Netlify" มุมขวาล่างปิดไม่ได้ในแพ็กฟรี เว็บเลยยกแถบเมนูขึ้นให้พ้นเอง (`--dock` ใน `globals.css`)
+**ตอนนี้ขึ้นแล้วที่ https://kanarat.netlify.app** (Netlify ฟรี ตั้งค่า build ไว้ใน `netlify.toml`) ป้าย "Powered by Netlify" มุมขวาล่างปิดไม่ได้ในแพ็กฟรี เว็บเลยยกแถบเมนูขึ้นให้พ้นเอง (`--dock` ใน `globals.css`)
 
-ให้เว็บอัปเดตเองทุกครั้งที่ push (รวมตอนบอทอัปเดตตาราง): Netlify → kanarat-today → Project configuration → Build & deploy → Link repository → เลือก GitHub `kanarat` branch `main`
+เชื่อมกับ GitHub แล้ว: push ขึ้น `main` เมื่อไหร่ (รวมตอนบอทอัปเดตตาราง) Netlify build ใหม่เองภายในไม่กี่นาที ตั้งค่าอยู่ที่ app.netlify.com → kanarat
 
 หรือจะใช้ Vercel แทนก็ได้:
 
