@@ -291,7 +291,7 @@ function RoomView({ room, me, onBack, onLeft }: { room: ChatRoom; me: AuthUser; 
   };
 
   return (
-    <section className="flex h-[calc(100dvh-8.5rem)] flex-col">
+    <section className="flex h-[calc(100dvh-11rem-var(--dock)-env(safe-area-inset-bottom))] min-h-[18rem] flex-col">
       <div className="flex items-center gap-2 pb-3">
         <button onClick={onBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mist" aria-label="กลับ">
           <Icon name="back" size={20} />
