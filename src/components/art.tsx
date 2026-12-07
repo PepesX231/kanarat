@@ -211,8 +211,14 @@ export function SubjectArt({ k }: { k: SubjectKey }) {
   }
 }
 
-/** ภาพประจำวิชาแบบพร้อมใช้ เป็น svg ทั้งก้อน */
+/** ไอคอนวิชาที่วาดใน Figma (public/art/*.svg) ที่เหลือใช้รูปทรงในโค้ด */
+const FIGMA_ICONS = new Set<SubjectKey>(["math", "sci", "thai", "social", "eng", "pe", "art", "work", "lang"]);
+
+/** ภาพประจำวิชาแบบพร้อมใช้ */
 export function SubjectIcon({ k, className }: { k: SubjectKey; className?: string }) {
+  if (FIGMA_ICONS.has(k))
+    // eslint-disable-next-line @next/next/no-img-element -- svg เล็ก ๆ ไม่ต้องผ่าน next/image
+    return <img src={`/art/${k}.svg`} alt="" aria-hidden className={`object-contain ${className ?? ""}`} draggable={false} />;
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden>
       <SubjectArt k={k} />

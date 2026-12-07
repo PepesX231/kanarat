@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { allTeachers, periodIndexAt, subjectName, teacherSchedule, TIMETABLE } from "@/lib/timetable";
-import { Card, SubjectArt, subjectKey, SUBJECT } from "./art";
+import { Card, SubjectIcon, subjectKey, SUBJECT } from "./art";
 import { Icon } from "./ink";
 import { DayStrip } from "./WeekView";
 
@@ -105,9 +105,7 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
                   style={{ background: SUBJECT[k].color }}
                 >
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white">
-                    <svg viewBox="0 0 100 100" className="h-8 w-8" aria-hidden>
-                      <SubjectArt k={k} />
-                    </svg>
+                    <SubjectIcon k={k} className="h-8 w-8" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-semibold tabular-nums text-black/60">

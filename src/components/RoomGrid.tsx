@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { BUILDINGS } from "@/lib/campus";
 import { knownRooms, roomUses, type RoomUse } from "@/lib/timetable";
-import { SubjectArt, subjectKeyFromName, SUBJECT } from "./art";
+import { SubjectIcon, subjectKeyFromName, SUBJECT } from "./art";
 
 type Floor = { floor: number; rooms: string[] };
 export type BuildingRooms = { id: string; name: string; color: string; floors: Floor[] };
@@ -71,9 +71,9 @@ export function BuildingCard({ b, uses, onlyFree = false }: { b: BuildingRooms; 
       </div>
       {picked && (
         <div className="mx-3 mb-3 flex items-center gap-3 rounded-2xl p-3" style={{ background: pu ? `${SUBJECT[keyOf(pu)].color}88` : "#C9F2D2" }}>
-          <svg viewBox="0 0 100 100" className="h-10 w-10 shrink-0" aria-hidden>
-            <SubjectArt k={pu ? keyOf(pu) : "home"} />
-          </svg>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white">
+            <SubjectIcon k={pu ? keyOf(pu) : "home"} className="h-8 w-8" />
+          </span>
           <div className="min-w-0 text-sm">
             <p className="font-bold">ห้อง {picked}</p>
             {pu ? (

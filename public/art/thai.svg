@@ -1,0 +1,17 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+<g id="Generated icon">
+<g id="open-book">
+<path id="Vector" d="M28 91C62 83 96 89 128 105C160 89 194 83 228 91V207C193 199 159 205 128 221C97 205 63 199 28 207V91Z" fill="#1D1D1F"/>
+<path id="Vector_2" d="M36 79C68 75 96 82 124 97V205C96 190 68 183 36 187V79Z" fill="#F07C8C"/>
+<path id="Vector_3" d="M132 97C160 82 188 75 220 79V187C188 183 160 190 132 205V97Z" fill="white"/>
+<path id="Vector_4" d="M49 95C70 95 90 100 110 109V118C90 109 70 104 49 104V95Z" fill="white"/>
+</g>
+<g id="fountain-pen-nib">
+<path id="Vector_5" d="M154 35H186V58H154V35Z" fill="#1D1D1F"/>
+<path id="Vector_6" d="M154 54H186L195 87L170 151L145 87L154 54Z" fill="#F3B63F"/>
+<path id="Vector_7" d="M168 90H172V146L170 151L168 146V90Z" fill="#1D1D1F"/>
+<path id="Vector_8" d="M170 95C173.866 95 177 91.866 177 88C177 84.134 173.866 81 170 81C166.134 81 163 84.134 163 88C163 91.866 166.134 95 170 95Z" fill="#1D1D1F"/>
+</g>
+</g>
+</svg>

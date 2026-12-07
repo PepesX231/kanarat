@@ -1,0 +1,35 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+<g id="Generated icon">
+<g id="basketball">
+<path id="Vector" d="M103 162C140.555 162 171 131.555 171 94C171 56.4446 140.555 26 103 26C65.4446 26 35 56.4446 35 94C35 131.555 65.4446 162 103 162Z" fill="#F6A46B"/>
+<g id="Clip path group">
+<mask id="mask0_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="35" y="26" width="136" height="136">
+<g id="ball-clip">
+<path id="Vector_2" d="M103 162C140.555 162 171 131.555 171 94C171 56.4446 140.555 26 103 26C65.4446 26 35 56.4446 35 94C35 131.555 65.4446 162 103 162Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_1)">
+<g id="Group">
+<path id="Vector_3" d="M99 25H106V163H99V25Z" fill="#1D1D1F"/>
+<path id="Vector_4" d="M34 90H172V97H34V90Z" fill="#1D1D1F"/>
+<path id="Vector_5" d="M49 38C101 58 102 130 49 151L46 144C92 125 92 64 46 45L49 38Z" fill="#1D1D1F"/>
+<path id="Vector_6" d="M158 38L161 45C115 64 115 125 161 144L158 151C105 130 106 58 158 38Z" fill="#1D1D1F"/>
+</g>
+</g>
+</g>
+</g>
+<g id="sneaker">
+<path id="Vector_7" d="M52 121C52 117 54.3333 115 59 115H83C87 115 89.6667 117 91 121L97 141L117 135C120.333 134.333 123.333 135.667 126 139L153 164C159.667 170 167.667 173.667 177 175L203 179C217.667 181.667 225 189.333 225 202V207H45V194L52 121Z" fill="#C2DB5C"/>
+<path id="Vector_8" d="M59 115H83C87 115 89.6667 117 91 121L97 141L85 145L76 128H52V121C52 117 54.3333 115 59 115Z" fill="#1D1D1F"/>
+<path id="Vector_9" d="M49 159H65L70 195H45L49 159Z" fill="#1D1D1F"/>
+<path id="Vector_10" d="M91 165L103 159L137 183L125 191L91 165Z" fill="white"/>
+<path id="Vector_11" d="M108 145L114 139L132 148L126 155L108 145Z" fill="white"/>
+<path id="Vector_12" d="M122 158L128 151L146 161L140 168L122 158Z" fill="white"/>
+<path id="Vector_13" d="M137 171L143 164L160 173L155 180L137 171Z" fill="white"/>
+<path id="Vector_14" d="M177 175L203 179C215 181 222 186.333 224 195H165L177 175Z" fill="white"/>
+<path id="Vector_15" d="M45 195H225V204C225 212.667 220.667 217 212 217H56C47.3333 217 43 213 43 205V199C43 196.333 43.6667 195 45 195Z" fill="#1D1D1F"/>
+<path id="Vector_16" d="M43 199H225V205H43V199Z" fill="white"/>
+</g>
+</g>
+</svg>
