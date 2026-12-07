@@ -277,6 +277,18 @@ const PATHS = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   trash: <path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14" />,
   report: <path d="M5 21V4h11l-2 3.5L16 11H5" />,
+  book: (
+    <>
+      <path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5c-3.5-.5-6.5 0-8.5 1.5z" />
+      <path d="M12 6.5V20" />
+    </>
+  ),
+  timer: (
+    <>
+      <circle cx="12" cy="13.5" r="7.5" />
+      <path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5l1.5-1.5" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

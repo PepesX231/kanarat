@@ -7,18 +7,20 @@ import ChatView from "./ChatView";
 import ClassPicker from "./ClassPicker";
 import CrowdView from "./CrowdView";
 import FindView from "./FindView";
+import LearnView from "./LearnView";
 import { Icon, type IconName } from "./ink";
 import MusicView, { usePlayer } from "./MusicView";
 import TodayView from "./TodayView";
 import WaterScene from "./WaterScene";
 
-type Tab = "me" | "map" | "music" | "chat" | "find";
+type Tab = "me" | "map" | "learn" | "music" | "chat" | "find";
 const CLASS_KEY = "kanarat-class";
 const SPLASH_KEY = "kanarat-splash";
 
 const TABS: [Tab, IconName, string][] = [
   ["me", "today", "วันนี้"],
   ["map", "map", "แผนที่"],
+  ["learn", "book", "เรียน"],
   ["music", "music", "เพลง"],
   ["chat", "chat", "แชท"],
   ["find", "search", "หา"],
@@ -96,6 +98,8 @@ export default function App() {
           <TodayView cls={cls} now={now} />
         ) : tab === "map" ? (
           <CrowdView cls={cls} now={now} />
+        ) : tab === "learn" ? (
+          <LearnView defaultGrade={cls ? Number(cls.id.split("/")[0]) : null} />
         ) : tab === "music" ? (
           <MusicView />
         ) : tab === "chat" ? (
