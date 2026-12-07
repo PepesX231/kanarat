@@ -45,8 +45,8 @@ export function BuildingCard({ b, uses, onlyFree = false }: { b: BuildingRooms; 
   const pu = picked ? uses.get(picked) : undefined;
 
   return (
-    <div className="overflow-hidden rounded-[26px] border-[3px] border-black bg-white shadow-[5px_5px_0_#000]">
-      <div className="flex items-center justify-between gap-2 border-b-[3px] border-black px-4 py-2.5" style={{ background: b.color }}>
+    <div className="overflow-hidden rounded-[26px] bg-white">
+      <div className="flex items-center justify-between gap-2 px-4 py-3" style={{ background: b.color }}>
         <p className="font-bold">{b.name}</p>
         <p className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold">
           ว่าง {free}/{total}
@@ -55,7 +55,7 @@ export function BuildingCard({ b, uses, onlyFree = false }: { b: BuildingRooms; 
       <div className="flex flex-col gap-1.5 p-3">
         {b.floors.map((f) => (
           <div key={f.floor} className="flex items-stretch gap-2">
-            <span className="flex w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-black text-white">
+            <span className="flex w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-[#1D1D1F] text-white">
               <span className="text-[9px] leading-none text-white/60">ชั้น</span>
               <b className="text-sm leading-tight">{f.floor}</b>
             </span>
@@ -70,7 +70,7 @@ export function BuildingCard({ b, uses, onlyFree = false }: { b: BuildingRooms; 
         ))}
       </div>
       {picked && (
-        <div className="mx-3 mb-3 flex items-center gap-3 rounded-2xl border-2 border-black p-3" style={{ background: pu ? `${SUBJECT[keyOf(pu)].color}88` : "#C9F2D2" }}>
+        <div className="mx-3 mb-3 flex items-center gap-3 rounded-2xl p-3" style={{ background: pu ? `${SUBJECT[keyOf(pu)].color}88` : "#C9F2D2" }}>
           <svg viewBox="0 0 100 100" className="h-10 w-10 shrink-0" aria-hidden>
             <SubjectArt k={pu ? keyOf(pu) : "home"} />
           </svg>
@@ -78,8 +78,8 @@ export function BuildingCard({ b, uses, onlyFree = false }: { b: BuildingRooms; 
             <p className="font-bold">ห้อง {picked}</p>
             {pu ? (
               <p>
-                ม.{pu.classes.join(", ")} · {pu.subject}
-                {pu.teacher && pu.teacher !== "ที่ปรึกษา" ? ` · ${pu.teacher}` : ""}
+                ม.{pu.classes.join(", ")} {pu.subject}
+                {pu.teacher && pu.teacher !== "ที่ปรึกษา" && <span className="block text-black/60">{pu.teacher}</span>}
               </p>
             ) : (
               <p>ว่าง ไม่มีคาบเรียนในตาราง</p>
@@ -97,8 +97,8 @@ function RoomCell({ room, use, dim, onClick, active }: { room: string; use?: Roo
     <button
       onClick={onClick}
       aria-label={`ห้อง ${room} ${free ? "ว่าง" : "มีคนใช้"}`}
-      className={`flex min-w-[3.6rem] flex-1 basis-[3.6rem] flex-col items-center rounded-xl border-2 px-1 py-1 leading-tight transition-transform ${
-        active ? "-translate-y-0.5 border-black shadow-[2px_2px_0_#000]" : free ? "border-black" : "border-transparent"
+      className={`flex min-w-[3.6rem] flex-1 basis-[3.6rem] flex-col items-center press rounded-xl px-1 py-1 leading-tight transition-shadow ${
+        active ? "ring-[3px] ring-[#1D1D1F]" : ""
       }`}
       style={{ background: free ? "#7DDC8B" : "#ececec" }}
     >

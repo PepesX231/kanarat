@@ -2,21 +2,23 @@
 
 @theme inline {
   --font-sans: var(--font-plex), system-ui, sans-serif;
-  --font-hand: var(--font-itim), var(--font-plex), sans-serif;
+  --font-hand: var(--font-display), var(--font-plex), sans-serif;
   --color-ink: #000000;
   --color-paper: #ffffff;
-  --color-coral: #f28c7e;
+  --color-coral: #f07c8c;
   --color-blush: #ffa3b5;
   --color-deep: #0a2a8f;
   --color-calm: #2fb36d;
   --color-busy: #f4b400;
   --color-packed: #e5432f;
-  --color-mist: #f4f4f4;
+  --color-mist: #ece6db;
+  --color-cream: #f7f2ea;
 }
 
 body {
   font-family: var(--font-sans);
-  background: #fff8ec;
+  background: #f7f2ea;
+  color: #1d1d1f;
 }
 
 /* ปุ่มกดบนมือถือ: ไม่มีกรอบสีฟ้าตอนแตะ */
@@ -67,10 +69,26 @@ button {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-/* ที่ว่างด้านล่างจอ: Netlify ฟรีจะมีป้าย "Powered by Netlify" มุมขวาล่างที่ปิดไม่ได้ เลยยกแถบเมนูขึ้นให้พ้น */
+/* Netlify ฟรีมีป้าย "Powered by Netlify" มุมขวาล่างที่ปิดไม่ได้: แถบเมนูล่างเผื่อที่ใต้ไอคอนให้ป้ายนั่งอยู่ในแถบพอดี */
 :root {
   --dock: 0px;
 }
 html[data-badge] {
   --dock: 52px;
 }
+
+/* ปุ่มกดแล้วยุบนิด ๆ */
+.press { transition: transform 0.15s ease; }
+.press:active { transform: scale(0.97); }
+
+/* ตัวเลื่อนเวลา */
+.scrub { -webkit-appearance: none; appearance: none; background: transparent; height: 44px; width: 100%; margin: 0; }
+.scrub:focus-visible { outline: none; }
+.scrub::-webkit-slider-runnable-track { height: 44px; background: transparent; }
+.scrub::-moz-range-track { height: 44px; background: transparent; }
+.scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 44px; border-radius: 15px; background: transparent; }
+.scrub::-moz-range-thumb { width: 30px; height: 44px; border: 0; border-radius: 15px; background: transparent; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.35s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }

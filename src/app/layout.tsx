@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Thai, Itim } from "next/font/google";
+import { IBM_Plex_Sans_Thai, Prompt } from "next/font/google";
 import { InkDefs } from "@/components/ink";
 import "./globals.css";
 
@@ -9,10 +9,10 @@ const body = IBM_Plex_Sans_Thai({
   weight: ["400", "500", "600", "700"],
 });
 
-const hand = Itim({
-  variable: "--font-itim",
+const display = Prompt({
+  variable: "--font-display",
   subsets: ["thai", "latin"],
-  weight: "400",
+  weight: ["500", "600", "700"],
 });
 
 // ที่อยู่เว็บจริง ใช้ทำลิงก์รูปตอนแชร์: ตั้งเองได้ ไม่งั้นใช้ค่าที่ Netlify/Vercel ใส่ให้ตอน build
@@ -38,15 +38,15 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fff8ec",
+  themeColor: "#F7F2EA",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" data-badge={process.env.NETLIFY ? "" : undefined} className={`${body.variable} ${hand.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[#fff8ec] text-black">
+    <html lang="th" data-badge={process.env.NETLIFY ? "" : undefined} className={`${body.variable} ${display.variable} h-full antialiased`}>
+      <body className="min-h-full bg-[#F7F2EA] text-black">
         <InkDefs />
         {children}
       </body>

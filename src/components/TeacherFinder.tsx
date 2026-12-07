@@ -21,7 +21,7 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex h-14 items-center gap-3 rounded-full border-[3px] border-black bg-white px-5 shadow-[4px_4px_0_#000]">
+      <label className="flex h-14 items-center gap-3 rounded-full bg-white px-5">
         <Icon name="search" size={22} />
         <input
           value={q}
@@ -50,7 +50,7 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
         <ul className="flex flex-wrap gap-2">
           {matches.slice(0, 30).map((t) => (
             <li key={t}>
-              <button onClick={() => setPicked(t)} className="flex h-11 items-center gap-2 rounded-full border-2 border-black bg-white px-4 text-left font-semibold">
+              <button onClick={() => setPicked(t)} className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-left font-semibold">
                 <Icon name="person" size={18} />
                 {t}
               </button>
@@ -64,7 +64,7 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
         <div className="flex flex-col gap-4">
           <Card color="#111" className="p-5 text-white">
             <p className="text-xs font-semibold text-white/60">ครู</p>
-            <p className="font-hand text-[2rem] leading-tight">{picked}</p>
+            <p className="font-hand font-bold text-[2rem] leading-tight">{picked}</p>
             {isToday && (
               <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-3 text-black">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FFC93C]">
@@ -74,7 +74,7 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
                   <p className="text-[15px] leading-snug">
                     ตอนนี้สอนอยู่ห้อง <b className="text-2xl">{nowEntry[0].slot.room}</b>
                     <br />
-                    <span className="text-sm text-black/60">ม.{nowEntry.map((e) => e.classId).join(", ")} · {subjectName(nowEntry[0].slot)}</span>
+                    <span className="text-sm text-black/60">ม.{nowEntry.map((e) => e.classId).join(", ")} {subjectName(nowEntry[0].slot)}</span>
                   </p>
                 ) : nextEntry ? (
                   <p className="text-[15px] leading-snug">
@@ -101,21 +101,21 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
               return (
                 <li
                   key={i}
-                  className={`flex items-center gap-3 rounded-[20px] border-[3px] border-black p-2.5 pr-3 ${on ? "shadow-[4px_4px_0_#000]" : ""}`}
+                  className={`flex items-center gap-3 rounded-[20px] p-2.5 pr-3 ${on ? "" : ""}`}
                   style={{ background: SUBJECT[k].color }}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white">
                     <svg viewBox="0 0 100 100" className="h-8 w-8" aria-hidden>
                       <SubjectArt k={k} />
                     </svg>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-semibold tabular-nums text-black/60">
-                      {on ? "ตอนนี้ · " : ""}
+                      {on ? "ตอนนี้ " : ""}
                       {TIMETABLE.periods[s.periodIndex].time}
                     </span>
                     <span className="block truncate font-bold">
-                      ม.{s.classId} · {name}
+                      ม.{s.classId} {name}
                     </span>
                   </span>
                   <b className="rounded-xl bg-black px-2.5 py-1 tabular-nums text-white">{s.slot.room}</b>

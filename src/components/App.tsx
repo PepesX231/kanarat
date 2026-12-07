@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
-import { Backdrop } from "./art";
 import ChatView from "./ChatView";
 import ClassPicker from "./ClassPicker";
 import CrowdView from "./CrowdView";
 import FindView from "./FindView";
 import LearnView from "./LearnView";
-import { Icon, type IconName } from "./ink";
+import { NavIcon, type NavIconName } from "./ink";
 import MusicView, { usePlayer } from "./MusicView";
 import TodayView from "./TodayView";
 import WaterScene from "./WaterScene";
@@ -18,13 +17,13 @@ type Tab = "me" | "map" | "learn" | "music" | "chat" | "find";
 const CLASS_KEY = "kanarat-class";
 const SPLASH_KEY = "kanarat-splash";
 
-const TABS: [Tab, IconName, string][] = [
+const TABS: [Tab, NavIconName, string][] = [
   ["me", "today", "วันนี้"],
   ["map", "map", "แผนที่"],
-  ["learn", "book", "เรียน"],
+  ["learn", "learn", "เรียน"],
   ["music", "music", "เพลง"],
   ["chat", "chat", "แชท"],
-  ["find", "search", "หา"],
+  ["find", "find", "หา"],
 ];
 
 export default function App() {
@@ -67,24 +66,23 @@ export default function App() {
     return (
       <WaterScene className="fixed inset-0">
         <div className="absolute inset-x-0 bottom-[16%] text-center text-white">
-          <p className="font-hand text-4xl">คณะราษฎร์วันนี้</p>
+          <p className="font-hand font-bold text-4xl">คณะราษฎร์วันนี้</p>
           <p className="mt-2 text-sm text-white/60">กำลังดำน้ำลงไปเอาตาราง…</p>
         </div>
       </WaterScene>
     );
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-[calc(7rem+var(--dock))]">
-      <Backdrop />
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-[calc(6.5rem+var(--dock)+env(safe-area-inset-bottom))]">
       <header className="flex items-center justify-between px-5 pb-2 pt-4">
-        <p className="font-hand text-xl">คณะราษฎร์วันนี้</p>
+        <p className="font-hand font-bold text-lg font-semibold">คณะราษฎร์วันนี้</p>
         {cls && (
           <button
             onClick={() => {
               setTab("me");
               setPicking(true);
             }}
-            className="h-9 rounded-full border-2 border-black px-3.5 text-sm font-semibold"
+            className="press h-9 rounded-full bg-black px-4 text-sm font-semibold text-white"
             aria-label="เปลี่ยนห้อง"
           >
             ม.{cls.id}
@@ -112,39 +110,42 @@ export default function App() {
 
       {tab !== "chat" && (
         <footer className="mt-10 px-6 text-center text-[11px] leading-relaxed text-black/40">
-          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน ·{" "}
-          <Link href="/privacy" className="underline">ความเป็นส่วนตัว</Link> ·{" "}
-          <Link href="/poster" className="underline">โปสเตอร์ QR</Link>
-          <br />
+          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน
+          <span className="mt-1 flex justify-center gap-4">
+            <Link href="/privacy" className="underline">ความเป็นส่วนตัว</Link>
+            <Link href="/poster" className="underline">โปสเตอร์ QR</Link>
+          </span>
           ตารางเช็กล่าสุด {new Date(updated).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}
         </footer>
       )}
 
-      <nav className="fixed inset-x-0 bottom-[calc(0.75rem+var(--dock))] z-20 mx-auto flex w-[calc(100%-1.5rem)] max-w-[26rem] justify-between rounded-full bg-black px-2 py-1.5 text-white">
-        {TABS.map(([key, icon, label]) => {
-          const on = tab === key;
-          return (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              aria-current={on ? "page" : undefined}
-              className="relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5"
-            >
-              <span className={`flex h-9 w-12 items-center justify-center rounded-full transition-colors ${on ? "bg-coral text-black" : ""}`}>
-                {key === "music" && music.playing && !on ? (
-                  <span className="eq flex h-5 items-end gap-[3px]" aria-label="กำลังเล่นเพลง">
-                    <i className="block h-5 w-[3px] rounded-full bg-white" />
-                    <i className="block h-5 w-[3px] rounded-full bg-white" />
-                    <i className="block h-5 w-[3px] rounded-full bg-white" />
-                  </span>
-                ) : (
-                  <Icon name={icon} size={23} />
-                )}
-              </span>
-              <span className={`text-[10px] leading-none ${on ? "text-white" : "text-white/55"}`}>{label}</span>
-            </button>
-          );
-        })}
+      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md rounded-t-[28px] bg-[#1D1D1F] px-2 pt-2 pb-[calc(0.5rem+var(--dock)+env(safe-area-inset-bottom))] text-white">
+        <div className="flex justify-between">
+          {TABS.map(([key, icon, label]) => {
+            const on = tab === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                aria-current={on ? "page" : undefined}
+                className="press flex h-14 flex-1 flex-col items-center justify-center gap-1"
+              >
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${on ? "bg-[#F3B63F] text-[#1D1D1F]" : "text-white/70"}`}>
+                  {key === "music" && music.playing && !on ? (
+                    <span className="eq flex h-5 items-end gap-[3px]" aria-label="กำลังเล่นเพลง">
+                      <i className="block h-5 w-[3px] rounded-full bg-white" />
+                      <i className="block h-5 w-[3px] rounded-full bg-white" />
+                      <i className="block h-5 w-[3px] rounded-full bg-white" />
+                    </span>
+                  ) : (
+                    <NavIcon name={icon} size={22} />
+                  )}
+                </span>
+                <span className={`text-[11px] font-semibold leading-none ${on ? "text-white" : "text-white/55"}`}>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Backdrop, Card, Mascot } from "@/components/art";
+import { C, Card, Shapes } from "@/components/art";
 
-export const metadata: Metadata = { title: "ความเป็นส่วนตัว · คณะราษฎร์วันนี้" };
+export const metadata: Metadata = { title: "ความเป็นส่วนตัว | คณะราษฎร์วันนี้" };
 
 const SECTIONS: { title: string; color: string; items: string[] }[] = [
   {
@@ -40,7 +40,7 @@ const SECTIONS: { title: string; color: string; items: string[] }[] = [
     color: "#CFE3FF",
     items: [
       "เพลง: เล่นตรงจาก Internet Archive (archive.org) ซึ่งจะเห็นที่อยู่ IP ของคุณตอนเล่น",
-      "ฝน: Open-Meteo · ฝุ่น PM2.5: Air4Thai (เซิร์ฟเวอร์ของเราไปดึงให้ ไม่ส่งข้อมูลของคุณ)",
+      "ฝน: Open-Meteo, ฝุ่น PM2.5: Air4Thai (เซิร์ฟเวอร์ของเราไปดึงให้ ไม่ส่งข้อมูลของคุณ)",
     ],
   },
 ];
@@ -48,17 +48,13 @@ const SECTIONS: { title: string; color: string; items: string[] }[] = [
 export default function PrivacyPage() {
   return (
     <div className="relative min-h-dvh px-4 pb-16 pt-8">
-      <Backdrop />
       <div className="relative mx-auto max-w-xl space-y-5">
-        <Link href="/" className="inline-block rounded-full border-[3px] border-black bg-white px-4 py-1.5 text-sm font-semibold shadow-[3px_3px_0_#000]">
+        <Link href="/" className="inline-block rounded-full bg-white px-4 py-1.5 text-sm font-semibold">
           ← กลับหน้าแรก
         </Link>
-        <Card color="#FF8A65" className="flex items-center gap-3 p-5">
-          <Mascot pose="hold" gear={["glasses"]} className="h-28 w-28 shrink-0" />
-          <div>
-            <h1 className="font-hand whitespace-nowrap text-[28px] leading-tight">ความเป็นส่วนตัว</h1>
-            <p className="mt-1 text-sm">เว็บนี้เก็บข้อมูลอะไรบ้าง อ่านจบใน 1 นาที</p>
-          </div>
+        <Card color={C.peach} className="min-h-[132px] p-6 pr-[34%]">
+          <Shapes variant={2} className="pointer-events-none absolute -bottom-2 -right-2 w-[40%] max-w-48" />
+          <h1 className="relative font-hand text-[2.2rem] font-bold leading-[1.1]">ความเป็นส่วนตัว</h1>
         </Card>
 
         {SECTIONS.map((s) => (
@@ -87,7 +83,7 @@ export default function PrivacyPage() {
         </Card>
 
         <p className="text-center text-xs text-black/50">
-          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน · ปรับปรุงล่าสุด ธันวาคม 2569
+          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน<br />ปรับปรุงล่าสุด ธันวาคม 2569
         </p>
       </div>
     </div>

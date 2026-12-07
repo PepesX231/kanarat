@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { classIds } from "@/lib/timetable";
-import { Doodle, Poster } from "./ink";
+import { C, Hero } from "./art";
 
 export default function ClassPicker({
   current,
@@ -19,10 +19,7 @@ export default function ClassPicker({
 
   return (
     <div className="flex flex-col gap-6">
-      <Poster character={<Doodle hair="spiky" mouth="o" />}>
-        <h1 className="font-hand text-[2.6rem] leading-[1.05]">อยู่ห้องไหน?</h1>
-        <p className="mt-2 text-sm font-semibold">เลือกครั้งเดียว เครื่องนี้จำไว้ให้</p>
-      </Poster>
+      <Hero title="อยู่ห้องไหน" color={C.mustard} variant={1} />
 
       <div>
         <p className="mb-2 px-1 text-sm font-semibold text-black/55">ชั้น</p>
@@ -31,7 +28,7 @@ export default function ClassPicker({
             <button
               key={g}
               onClick={() => setGrade(g)}
-              className={`h-12 rounded-full text-[15px] font-semibold ${grade === g ? "bg-black text-white" : "bg-mist"}`}
+              className={`h-12 rounded-full text-[15px] font-semibold ${grade === g ? "bg-[#1D1D1F] text-white" : "bg-white"}`}
             >
               ม.{g}
             </button>
@@ -47,7 +44,7 @@ export default function ClassPicker({
               <button
                 key={r}
                 onClick={() => onPick(`${grade}/${r}`)}
-                className={`h-12 rounded-full text-[15px] font-semibold ${current === `${grade}/${r}` ? "bg-black text-white" : "bg-mist active:bg-coral"}`}
+                className={`h-12 rounded-full text-[15px] font-semibold ${current === `${grade}/${r}` ? "bg-[#1D1D1F] text-white" : "bg-white active:bg-coral"}`}
               >
                 {r}
               </button>
@@ -57,7 +54,7 @@ export default function ClassPicker({
       )}
 
       {onCancel && (
-        <button onClick={onCancel} className="h-12 rounded-full border-2 border-black font-semibold">
+        <button onClick={onCancel} className="h-12 rounded-full font-semibold">
           ยกเลิก
         </button>
       )}

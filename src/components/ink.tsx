@@ -1,29 +1,51 @@
-// ชุดลายเส้นหมึกของเว็บ: ฟิลเตอร์ขอบหยาบ ตัวละครวาดมือ และไอคอน (ดู docs/ART_DIRECTION.md)
+// ไอคอนของเว็บ + ตัวละครวาดมือที่ใช้เฉพาะฉากใต้น้ำหน้าเพลง
 import type { CSSProperties, ReactNode } from "react";
 
 export const INK = "#000000";
 export const CORAL = "#F28C7E";
 export const BLUSH = "#FFA3B5";
 
-/** ฟิลเตอร์ SVG ใช้ทั้งเว็บ วางครั้งเดียวใน layout */
+/** ฟิลเตอร์ SVG ที่ตัวละครฉากใต้น้ำอ้างถึง (ไม่บิดเส้นแล้ว) วางครั้งเดียวใน layout */
 export function InkDefs() {
   return (
     <svg width="0" height="0" aria-hidden className="absolute">
       <defs>
-        {/* เส้นหมึก: สั่นนิด ๆ เหมือนวาดด้วยพู่กัน */}
-        <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-        {/* สี่เหลี่ยมพื้นหลัง: ขอบแตก + เนื้อพู่กันแห้ง */}
-        <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.06 0.7" numOctaves="2" seed="11" result="g" />
-          <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -14 10.7" result="holes" />
-          <feComposite in="d" in2="holes" operator="in" />
+        <filter id="ink">
+          <feOffset dx="0" dy="0" />
         </filter>
       </defs>
+    </svg>
+  );
+}
+
+/** ไอคอนทึบสำหรับแถบเมนูล่าง: รูปทรงแบน สีเดียว (viewBox 0 0 24 24) */
+const NAV = {
+  today: (
+    <>
+      <path d="M5 4h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm-1 6v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9z" />
+      <rect x="6" y="1.5" width="3" height="5" rx="1.5" />
+      <rect x="15" y="1.5" width="3" height="5" rx="1.5" />
+      <rect x="6" y="12.5" width="5" height="5" rx="1.5" />
+    </>
+  ),
+  map: <path d="M12 1.5a8 8 0 0 1 8 8c0 5.6-6.3 11.8-7.2 12.6a1.2 1.2 0 0 1-1.6 0C10.3 21.3 4 15.1 4 9.5a8 8 0 0 1 8-8zm0 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />,
+  learn: (
+    <>
+      <path d="M2 5.2C4.8 4 8.3 4.2 11 6v15c-2.7-1.6-6.2-1.8-9-.6z" />
+      <path d="M22 5.2C19.2 4 15.7 4.2 13 6v15c2.7-1.6 6.2-1.8 9-.6z" />
+    </>
+  ),
+  music: <path d="M20 2.6v12.9a3.5 3.5 0 1 1-2.6-3.4V7.3l-7.8 1.9v8.3A3.5 3.5 0 1 1 7 14.1V5.3a1 1 0 0 1 .8-1L18.8 1.6A1 1 0 0 1 20 2.6z" />,
+  chat: <path d="M4.5 3h15A2.5 2.5 0 0 1 22 5.5v10a2.5 2.5 0 0 1-2.5 2.5H10l-5.2 3.9A.8.8 0 0 1 3.5 21.3V18A2.5 2.5 0 0 1 2 15.5v-10A2.5 2.5 0 0 1 4.5 3z" />,
+  find: <path d="M10.5 2a8.5 8.5 0 0 1 6.9 13.5l4.3 4.3a1.5 1.5 0 0 1-2.1 2.1l-4.3-4.3A8.5 8.5 0 1 1 10.5 2zm0 3.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" />,
+} satisfies Record<string, ReactNode>;
+
+export type NavIconName = keyof typeof NAV;
+
+export function NavIcon({ name, size = 24 }: { name: NavIconName; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" fillRule="evenodd" aria-hidden>
+      {NAV[name]}
     </svg>
   );
 }
@@ -124,29 +146,6 @@ export function Doodle({
         )}
       </g>
     </svg>
-  );
-}
-
-/** โปสเตอร์หัวหน้า: สี่เหลี่ยมคอรัลขอบหยาบ + ตัวละครล้นขอบ (ของเด่นชิ้นเดียวของแต่ละหน้า) */
-export function Poster({
-  children,
-  character,
-  tone = CORAL,
-  className = "",
-}: {
-  children: ReactNode;
-  character?: ReactNode;
-  tone?: string;
-  className?: string;
-}) {
-  return (
-    <section className={`relative isolate overflow-hidden ${className}`}>
-      <svg className="absolute inset-x-2 inset-y-2.5 -z-10 h-[calc(100%-20px)] w-[calc(100%-16px)] overflow-visible" aria-hidden>
-        <rect width="100%" height="100%" fill={tone} filter="url(#rough)" />
-      </svg>
-      <div className="relative min-h-40 px-6 py-6 pr-[38%]">{children}</div>
-      {character && <div className="pointer-events-none absolute -bottom-1 right-1 w-[40%] max-w-44">{character}</div>}
-    </section>
   );
 }
 
@@ -293,7 +292,7 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-/** ไอคอนลายเส้นหมึก (เส้น 2 px ปลายมน + ฟิลเตอร์สั่นนิด ๆ) */
+/** ไอคอนเส้น 2 px ปลายมน */
 export function Icon({ name, size = 24, className = "", label }: { name: IconName; size?: number; className?: string; label?: string }) {
   return (
     <svg
@@ -315,11 +314,3 @@ export function Icon({ name, size = 24, className = "", label }: { name: IconNam
   );
 }
 
-/** ขีดเส้นใต้แบบพู่กัน */
-export function Scribble({ className = "", color = INK }: { className?: string; color?: string }) {
-  return (
-    <svg viewBox="0 0 120 10" preserveAspectRatio="none" className={className} aria-hidden>
-      <path d="M2 6C30 2 60 9 118 3" fill="none" stroke={color} strokeWidth={3.5} strokeLinecap="round" filter="url(#ink)" />
-    </svg>
-  );
-}

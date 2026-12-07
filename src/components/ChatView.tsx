@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBackend, type AuthUser } from "@/lib/backend";
 import { isSchoolEmail, SCHOOL_DOMAIN, type ChatMessage, type ChatRoom } from "@/lib/types";
-import { Doodle, Icon, Poster, type IconName } from "./ink";
+import { Icon, type IconName } from "./ink";
+import { C, Hero } from "./art";
 
 const KIND_TITLE: Record<ChatRoom["kind"], string> = {
   school: "โรงเรียน",
@@ -59,18 +60,15 @@ export default function ChatView() {
   if (!user || !allowed)
     return (
       <div className="flex flex-col gap-5">
-        <Poster character={<Doodle hair="short" />}>
-          <h1 className="font-hand text-[2.6rem] leading-[1.05]">แชทคณะราษฎร์</h1>
-          <p className="mt-2 text-sm font-semibold">คุยทั้งโรงเรียน หรือเปิดห้องของตัวเอง</p>
-        </Poster>
+        <Hero title="แชท" color={C.pink} variant={3} />
         <ul className="px-1">
           <Rule icon="lock">{`เฉพาะ @${SCHOOL_DOMAIN}`}</Rule>
           <Rule icon="person">ชื่อจริงจากบัญชีโรงเรียน</Rule>
           <Rule icon="report">โดนรายงาน 3 ครั้ง ซ่อนเอง</Rule>
         </ul>
         {user && !allowed ? (
-          <button onClick={() => backend.signOut()} className="h-14 rounded-full border-2 border-black font-semibold">
-            {user.email} ไม่ใช่อีเมลโรงเรียน · ออก
+          <button onClick={() => backend.signOut()} className="h-14 rounded-full font-semibold">
+            {user.email} ไม่ใช่อีเมลโรงเรียน แตะเพื่อออก
           </button>
         ) : (
           <button
@@ -102,10 +100,10 @@ export default function ChatView() {
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between px-1">
         <div>
-          <h1 className="font-hand text-[2.2rem] leading-none">แชท</h1>
+          <h1 className="font-hand font-bold text-[2.2rem] leading-none">แชท</h1>
           <p className="mt-1 text-xs text-black/50">
             {user.name}
-            {backend.mode === "demo" && " · โหมดทดลอง"}
+            {backend.mode === "demo" && <span className="ml-1.5 rounded-full bg-[#F3B63F] px-2 py-0.5 font-semibold text-black">โหมดทดลอง</span>}
           </p>
         </div>
         <button onClick={() => setCreating(true)} aria-label="สร้างห้อง" className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white">
@@ -178,7 +176,7 @@ function CreateRoom({ onClose, onDone }: { onClose: () => void; onDone: (id: str
           setBusy(false);
         }
       }}
-      className="flex flex-col gap-2.5 rounded-[28px] border-2 border-black p-4"
+      className="flex flex-col gap-2.5 rounded-[28px] p-4"
     >
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required minLength={2} placeholder="ชื่อห้อง" className="h-12 rounded-full bg-mist px-4 outline-none" />
       <input value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={80} placeholder="หัวข้อ (ไม่ใส่ก็ได้)" className="h-12 rounded-full bg-mist px-4 outline-none" />
@@ -200,7 +198,7 @@ function CreateRoom({ onClose, onDone }: { onClose: () => void; onDone: (id: str
       </div>
       {err && <p className="text-sm">{err}</p>}
       <div className="flex gap-2">
-        <button type="button" onClick={onClose} className="h-12 flex-1 rounded-full border-2 border-black font-semibold">
+        <button type="button" onClick={onClose} className="h-12 flex-1 rounded-full font-semibold">
           ยกเลิก
         </button>
         <button disabled={busy} className="h-12 flex-1 rounded-full bg-black font-semibold text-white disabled:opacity-40">
@@ -327,7 +325,7 @@ function RoomView({ room, me, onBack, onLeft }: { room: ChatRoom; me: AuthUser; 
       </div>
 
       <div className="flex-1 overflow-y-auto py-2">
-        {msgs.length === 0 && <p className="mt-10 text-center font-hand text-xl text-black/40">ยังเงียบอยู่ เริ่มเลย</p>}
+        {msgs.length === 0 && <p className="mt-10 text-center font-hand font-bold text-xl text-black/40">ยังเงียบอยู่ เริ่มเลย</p>}
         {msgs.map((m, i) => {
           const mine = m.user_id === me.id;
           const showName = !mine && msgs[i - 1]?.user_id !== m.user_id;

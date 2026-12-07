@@ -23,7 +23,7 @@ export default function AirDetail({ air, cls, now }: { air: AirReading; cls: Cla
   const keys = ["blue", "green", "yellow", "orange", "red"] as const;
   return (
     <div>
-      <p className="font-hand text-2xl leading-tight">{level.label}</p>
+      <p className="font-hand font-bold text-2xl leading-tight">{level.label}</p>
       <p className="text-sm text-black/60">{level.advice}</p>
 
       <div className="relative mt-5">
@@ -45,10 +45,10 @@ export default function AirDetail({ air, cls, now }: { air: AirReading; cls: Cla
       </div>
 
       {pe.length > 0 && (
-        <p className="mt-3 rounded-2xl bg-black px-3 py-2.5 text-sm font-semibold text-white">มีพละคาบ {pe.join(", ")} · พกหน้ากาก</p>
+        <p className="mt-3 rounded-2xl bg-black px-3 py-2.5 text-sm font-semibold text-white">มีพละคาบ {pe.join(", ")} พกหน้ากากไปด้วย</p>
       )}
       <p className="mt-3 text-xs text-black/45">
-        Air4Thai · {air.stations.map((s) => `${s.name} ${s.km} กม.`).join(", ")} · {air.measuredAt.slice(11)} น.
+        Air4Thai สถานี {air.stations.map((s) => `${s.name} ${s.km} กม.`).join(", ")} วัดเมื่อ {air.measuredAt.slice(11)} น.
       </p>
     </div>
   );

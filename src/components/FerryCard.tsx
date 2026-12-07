@@ -76,15 +76,15 @@ export default function FerryDetail({ ferry }: { ferry: ReturnType<typeof useFer
     <div>
       {s ? (
         <>
-          <p className="font-hand text-2xl leading-tight">{FERRY_LABEL[s.status].text}</p>
+          <p className="font-hand font-bold text-2xl leading-tight">{FERRY_LABEL[s.status].text}</p>
           <p className="text-sm text-black/60">
-            {s.count}/{s.total} คนแจ้ง · {minutesAgoLabel(s.latest.created_at, ferry.now)}
+            {s.count}/{s.total} คนแจ้ง ล่าสุด {minutesAgoLabel(s.latest.created_at, ferry.now)}
           </p>
           {s.latest.note && <p className="mt-2 text-sm">“{s.latest.note}”</p>}
         </>
       ) : (
         <>
-          <p className="font-hand text-2xl leading-tight">ยังไม่มีใครแจ้ง</p>
+          <p className="font-hand font-bold text-2xl leading-tight">ยังไม่มีใครแจ้ง</p>
           <p className="text-sm text-black/60">ใน {WINDOW_MIN} นาทีที่ผ่านมา</p>
         </>
       )}
@@ -99,7 +99,7 @@ export default function FerryDetail({ ferry }: { ferry: ReturnType<typeof useFer
           </button>
         ) : !isSchoolEmail(user.email) ? (
           <button onClick={() => getBackend().signOut()} className="w-full rounded-full bg-mist py-3 font-semibold">
-            ใช้อีเมลโรงเรียนเท่านั้น · เปลี่ยนบัญชี
+            ใช้อีเมลโรงเรียนเท่านั้น แตะเพื่อเปลี่ยนบัญชี
           </button>
         ) : (
           <>
@@ -109,7 +109,7 @@ export default function FerryDetail({ ferry }: { ferry: ReturnType<typeof useFer
                   key={st}
                   disabled={busy}
                   onClick={() => report(st)}
-                  className="flex items-center gap-2 rounded-2xl border-2 border-black px-3 py-3 text-left text-sm font-semibold disabled:opacity-40"
+                  className="flex items-center gap-2 rounded-2xl px-3 py-3 text-left text-sm font-semibold disabled:opacity-40"
                 >
                   <i className="h-3 w-3 shrink-0 rounded-full" style={{ background: FERRY_COLOR[st] }} />
                   {FERRY_LABEL[st].text}

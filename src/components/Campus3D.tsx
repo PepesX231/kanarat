@@ -208,7 +208,7 @@ function windowTexture() {
 
 /**
  * ลานหน้าเสาธง: ลานปูนใต้โดม มีเส้นสนามฟุตซอล + สนามบาส ซ้อนกัน คำว่า "คณะราษฎร์" กลางลาน
- * (ตามที่นักเรียนเล่า ยังไม่ได้เทียบรูปจริง) · courtY = ช่วงความลึกของสนามในลาน [เริ่ม, จบ] หน่วยเมตร
+ * (ตามที่นักเรียนเล่า ยังไม่ได้เทียบรูปจริง) courtY = ช่วงความลึกของสนามในลาน [เริ่ม, จบ] หน่วยเมตร
  */
 function courtTexture(w: number, d: number, courtY: [number, number]) {
   const c = document.createElement("canvas");
@@ -375,6 +375,8 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
     const back = aspect < 1.2 ? Math.min(2, 1.25 / Math.max(0.5, aspect)) : 1;
     camera.position.set(110 * back, 150 * back, 200 * back);
     const controls = new OrbitControls(camera, renderer.domElement);
+    // นิ้วเดียวลากขึ้นลง = เลื่อนหน้าเว็บ, ลากซ้ายขวา = หมุน, สองนิ้ว = ซูม (OrbitControls ตั้ง touch-action: none ไว้)
+    renderer.domElement.style.touchAction = "pan-y";
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2.2;
     controls.minDistance = 25;
@@ -755,7 +757,7 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
 
     // ป้ายสถานที่: เหลือแค่ที่คนใช้หาทาง (ลด UI รก)
     for (const [spot, y, text] of [
-      [SPOTS.field, 17, "ลานโดม · เสาธง"],
+      [SPOTS.field, 17, "ลานโดม เสาธง"],
       [SPOTS.pier, 4, "ท่าเรือ"],
       [SPOTS.gate, 7.5, "ประตูหน้า"],
     ] as const) {
@@ -1069,7 +1071,7 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
     if (!c) return;
     const h = minutes / 60;
     const a = Math.min(0.93, Math.max(0.07, (h - 6) / 12)) * Math.PI;
-    // ตะวันออก = ฝั่งประตูหน้า (+z) · ตะวันตก = ฝั่งแม่น้ำ
+    // ตะวันออก = ฝั่งประตูหน้า (+z), ตะวันตก = ฝั่งแม่น้ำ
     c.sun.position.set(60, 40 + Math.sin(a) * 260, Math.cos(a) * 320);
     const wet = (rain ?? 0) >= 50;
     const sky = new THREE.Color(wet ? SKY.rain : SKY.clear);
@@ -1106,5 +1108,5 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
     };
   }, [minutes, rain]);
 
-  return <div ref={host} className="h-[440px] w-full touch-none overflow-hidden" />;
+  return <div ref={host} className="h-[440px] w-full touch-pan-y overflow-hidden" />;
 }

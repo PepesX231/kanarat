@@ -173,7 +173,7 @@ export const GRAPH = { nodes, edges };
 /* ห้อง → ตำแหน่ง                                                       */
 /* ------------------------------------------------------------------ */
 
-export type Place = { node: NodeId; label: string };
+export type Place = { node: NodeId; label: string; sub?: string };
 
 const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
 
@@ -190,7 +190,7 @@ export function placeOfRoom(raw: string | null | undefined): Place | null {
   const floor = Number(m[2]);
   if (floor < 1 || floor > b.floors) return null;
   const k = Math.min(b.roomsPerFloor, Math.max(1, Number(m[3]) || 1));
-  return { node: `${b.id}-f${floor}-r${k}`, label: `ห้อง ${m[0]} · ${b.name} ชั้น ${floor}` };
+  return { node: `${b.id}-f${floor}-r${k}`, label: `ห้อง ${m[0]}`, sub: `${b.name} ชั้น ${floor}` };
 }
 
 const FIELD: Place = { node: "flag", label: "หน้าเสาธง" };

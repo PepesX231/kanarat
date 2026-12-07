@@ -38,9 +38,9 @@ export function weatherSummary(fc: Forecast, cls: ClassTimetable | null, now: { 
 export default function WeatherDetail({ s }: { s: ReturnType<typeof weatherSummary> }) {
   return (
     <div>
-      <p className="font-hand text-2xl leading-tight">{s.advice.title.replace(/ [☔🌂]$/u, "")}</p>
+      <p className="font-hand font-bold text-2xl leading-tight">{s.advice.title.replace(/ [☔🌂]$/u, "")}</p>
       <p className="text-sm text-black/60">
-        {s.evening ? "พรุ่งนี้ · " : ""}
+        {s.evening ? "พรุ่งนี้ " : ""}
         {s.advice.detail}
       </p>
 
@@ -65,7 +65,7 @@ export default function WeatherDetail({ s }: { s: ReturnType<typeof weatherSumma
         <Stat icon="rain" value={`${s.topRain}%`} label="ฝนสูงสุด" />
       </div>
       <p className="mt-3 text-xs text-black/50">
-        {s.season.name} · {s.season.tip}
+        {s.season.name} {s.season.tip}
       </p>
     </div>
   );

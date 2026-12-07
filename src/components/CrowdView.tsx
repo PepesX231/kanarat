@@ -21,14 +21,14 @@ import {
 import { periodIndexAt, type ClassTimetable } from "@/lib/timetable";
 import type { Forecast } from "@/lib/weather";
 import type { Focus, Pin } from "./Campus3D";
-import { Card, Mascot } from "./art";
+import { C, Card, Hero } from "./art";
 import { Icon } from "./ink";
 import { BuildingCard, useRooms } from "./RoomGrid";
 import { DayStrip } from "./WeekView";
 
 const Campus3D = dynamic(() => import("./Campus3D"), {
   ssr: false,
-  loading: () => <div className="flex h-[440px] items-center justify-center bg-[#cfe8ff] font-hand text-xl text-black/40">กำลังสร้างโรงเรียน…</div>,
+  loading: () => <div className="flex h-[440px] items-center justify-center bg-[#cfe8ff] font-hand font-bold text-xl text-black/40">กำลังสร้างโรงเรียน…</div>,
 });
 
 const NO_LOADS = new Map<string, EdgeLoad>();
@@ -133,7 +133,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
     const fromGate = route("gate", place.node);
     const fromPier = route("pier", place.node);
     const stair = fromGate.edges.find((e) => e.kind === "stair")?.name.replace(/ \(ชั้น \d-\d\)/, "");
-    const focus: Focus = { node: place.node, label: place.label.split(" · ")[0], path: fromGate.nodes };
+    const focus: Focus = { node: place.node, label: place.label, path: fromGate.nodes };
     return { error: false as const, place, gate: walkMinutes(fromGate, NO_LOADS), pier: walkMinutes(fromPier, NO_LOADS), stair, focus };
   }, [query]);
   const focus = found && !found.error ? found.focus : null;
@@ -154,17 +154,11 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
     return { normal, alt, altMin, worst, worstEdge, via, differs: differs && altMin < normal && via.length > 0 };
   }, [myMain, loadMap]);
 
-  // ---- ชั้นที่แน่นที่สุดทั้งโรงเรียน
-  const worstFloors = useMemo(() => [...floors.values()].filter((f) => f.level >= 2).sort((a, b) => b.rate - a.rate).slice(0, 5), [floors]);
   const bName = (id: string) => (/^\d$/.test(id) ? `อ.${id}` : "อาคารบริหาร");
 
   return (
     <section className="flex flex-col gap-4">
-      <Card color="#7DB3FF" topo className="min-h-[150px] p-5 pr-[38%]">
-        <h1 className="relative font-hand text-[2.3rem] leading-[1.05]">คนแน่นตรงไหน?</h1>
-        <p className="relative mt-1 text-sm font-semibold">แผนที่ 3 มิติ หมุนได้ แตะตึกเพื่อดูทุกห้อง เลือกเวลาดูทางเดินช่วงเปลี่ยนคาบ</p>
-        <Mascot pose="point" className="pointer-events-none absolute -bottom-3 -right-3 w-[42%] max-w-52" />
-      </Card>
+      <Hero title="คนแน่นตรงไหน" color={C.sky} variant={1} />
       <DayStrip
         day={day}
         today={now.dayIndex <= 4 ? now.dayIndex : undefined}
@@ -174,32 +168,56 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
           setPlaying(false);
         }}
       />
-      <div className="no-scrollbar -mx-4 -mt-1 flex items-center gap-1.5 overflow-x-auto px-4">
+      {/* เลือกเวลา: ลากแถบ (ไม่มีแถวเลื่อนข้าง) */}
+      <div className="flex items-center gap-3 rounded-[26px] bg-white p-3 pr-4">
         <button
           onClick={() => {
             if (!playing && idx >= moments.length - 1) setPicked(0);
             setPlaying(!playing);
           }}
           aria-label={playing ? "หยุดเล่นทั้งวัน" : "เล่นทั้งวัน"}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-black bg-coral"
+          className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1D1D1F] text-white"
         >
-          <Icon name={playing ? "pause" : "play"} size={18} />
+          <Icon name={playing ? "pause" : "play"} size={20} />
         </button>
-        {moments.map((m, i) => (
-          <button
-            key={m.key}
-            onClick={() => {
-              setPicked(i);
-              setPlaying(false);
-            }}
-            className={`h-11 shrink-0 rounded-full border-2 border-black px-3.5 text-sm font-semibold tabular-nums ${i === idx ? "bg-black text-white" : "bg-white"}`}
-          >
-            {m.time}
-          </button>
-        ))}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            <b className="font-hand font-bold text-2xl leading-none tabular-nums">{moment?.time}</b>
+            <span className="truncate text-sm font-semibold text-black/60">{moment?.label}</span>
+          </div>
+          <div className="relative mt-1 h-11">
+            <div className="absolute inset-x-[15px] top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#ECE6DB]">
+              <div className="h-full rounded-full bg-[#F3B63F] transition-[width]" style={{ width: `${(idx / Math.max(1, moments.length - 1)) * 100}%` }} />
+            </div>
+            <div className="absolute inset-x-[15px] top-1/2 flex -translate-y-1/2 justify-between" aria-hidden>
+              {moments.map((m, i) => (
+                <i key={m.key} className={`h-2 w-2 rounded-full ${i <= idx ? "bg-[#1D1D1F]" : "bg-black/20"}`} />
+              ))}
+            </div>
+            <span
+              className="pointer-events-none absolute top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-white bg-[#1D1D1F] transition-[left]"
+              style={{ left: `calc(15px + (100% - 30px) * ${idx / Math.max(1, moments.length - 1)})` }}
+              aria-hidden
+            />
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, moments.length - 1)}
+              step={1}
+              value={idx}
+              onChange={(e) => {
+                setPicked(Number(e.target.value));
+                setPlaying(false);
+              }}
+              aria-label="เลือกเวลา"
+              aria-valuetext={moment ? `${moment.time} ${moment.label}` : undefined}
+              className="scrub absolute inset-0"
+            />
+          </div>
+        </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-[28px] border-[3px] border-black shadow-[5px_5px_0_#000]">
+      <div className="relative overflow-hidden rounded-[28px]">
         <Campus3D
           loads={loads}
           flows={others}
@@ -213,11 +231,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
           rain={rain}
           rooms={rooms3d}
         />
-        {/* บนโมเดลเหลือแค่ป้ายเวลา ที่เหลือย้ายลงข้างล่าง */}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          <span className="rounded-full border-2 border-black bg-white px-3 py-1.5 text-sm font-semibold">
-            <span className="tabular-nums">{moment?.time}</span> {moment?.label}
-          </span>
           {rain !== null && rain >= 30 && (
             <span className="flex items-center gap-1.5 rounded-full bg-black px-3 py-1.5 text-sm font-semibold text-white">
               <Icon name="rain" size={16} /> {rain}%
@@ -226,23 +240,30 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
         </div>
       </div>
 
-      <div className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-black/60">
-        {LEVELS.map((l) => (
-          <span key={l.label} className="flex items-center gap-1">
-            <i className="h-2.5 w-2.5 rounded-full" style={{ background: l.color }} />
-            {l.label}
-          </span>
-        ))}
-        <span className="ml-auto flex items-center gap-1">
-          <Icon name="people" size={14} />~{walking.toLocaleString("th-TH")}
-        </span>
+      <div className="-mt-1 px-1">
+        <div className="flex h-2.5 overflow-hidden rounded-full" aria-hidden>
+          {LEVELS.map((l) => (
+            <i key={l.label} className="flex-1" style={{ background: l.color }} />
+          ))}
+        </div>
+        <div className="mt-1 flex text-[11px] font-semibold text-black/55">
+          {LEVELS.map((l) => (
+            <span key={l.label} className="flex-1 text-center">
+              {l.label}
+            </span>
+          ))}
+        </div>
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-black/55">
+          <Icon name="people" size={14} />
+          เดินอยู่ราว {walking.toLocaleString("th-TH")} คน
+        </p>
       </div>
 
       {selBuilding && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2 px-1">
-            <p className="font-hand text-[1.7rem] leading-tight">ผังห้อง ตอน {moment?.time}</p>
-            <button onClick={() => setSelected(null)} aria-label="ปิด" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white">
+            <p className="font-hand font-bold text-[1.7rem] leading-tight">ผังห้อง ตอน {moment?.time}</p>
+            <button onClick={() => setSelected(null)} aria-label="ปิด" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
               <Icon name="close" size={16} />
             </button>
           </div>
@@ -256,7 +277,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
               const fl = floors.get(selBuilding.id + "-" + f);
               const lv = fl?.level ?? 0;
               return (
-                <span key={f} className="flex items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 py-1 text-xs font-semibold">
+                <span key={f} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold">
                   <i className="h-2.5 w-2.5 rounded-full" style={{ background: fl ? LEVELS[lv].color : "#d4d4d4" }} />
                   ทางเดินชั้น {f}: {fl ? LEVELS[lv].label : "โล่ง"}
                 </span>
@@ -268,70 +289,89 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
       )}
 
       {myMain && advice && cls && (
-        <Card color="#111" className="p-5 text-white">
-          <p className="text-sm text-white/60">ม.{cls.id} · เส้นน้ำเงินในแผนที่</p>
-          <p className="mt-1 font-hand text-2xl leading-tight">
+        <Card color={C.ink} className="p-5 text-white">
+          <div className="flex flex-wrap gap-1.5">
+            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">ทางของ ม.{cls.id}</span>
+            <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+              <i className="h-2 w-4 rounded-full bg-[#3B82F6]" /> เส้นน้ำเงินในแผนที่
+            </span>
+          </div>
+          <p className="mt-3 font-hand text-2xl font-bold leading-tight">
             {myMain.from.label} → {myMain.to.label}
           </p>
-          <p className="mt-1 flex items-center gap-1.5 text-sm">
-            <Icon name="clock" size={16} /> {advice.normal} นาที
+          <div className="mt-3 flex items-center gap-2">
+            <span className="flex items-center gap-1.5 rounded-full bg-[#F3B63F] px-3 py-1.5 text-sm font-bold text-black">
+              <Icon name="clock" size={16} /> {advice.normal} นาที
+            </span>
             {advice.worst >= 2 && advice.worstEdge && (
-              <span className="flex items-center gap-1.5 truncate">
-                · <i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: LEVELS[advice.worst].color }} />
-                {advice.worstEdge.name}
+              <span className="flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-black" style={{ background: LEVELS[advice.worst].color }}>
+                <span className="truncate">{advice.worstEdge.name}</span>
               </span>
             )}
-          </p>
+          </div>
           {advice.differs && (
-            <p className="mt-3 flex items-start gap-2 rounded-2xl bg-white px-3 py-2.5 text-sm text-black">
-              <Icon name="swap" size={18} className="mt-0.5 shrink-0" />
-              <span>
-                เลี่ยงทาง {advice.via.join(" → ")} · {advice.altMin} นาที
-              </span>
-            </p>
+            <div className="mt-3 flex items-center gap-3 rounded-[20px] bg-white px-4 py-3 text-black">
+              <Icon name="swap" size={20} className="shrink-0" />
+              <span className="min-w-0 flex-1 text-sm font-semibold">เลี่ยงทาง {advice.via.join(" → ")}</span>
+              <b className="shrink-0 tabular-nums">{advice.altMin} นาที</b>
+            </div>
           )}
-          {!advice.differs && advice.worst >= 3 && <p className="mt-3 rounded-2xl bg-white px-3 py-2.5 text-sm text-black">ไม่มีทางเลี่ยง · ออกจากห้องเป็นกลุ่มแรก</p>}
+          {!advice.differs && advice.worst >= 3 && (
+            <p className="mt-3 rounded-[20px] bg-white px-4 py-3 text-sm font-semibold text-black">ไม่มีทางเลี่ยง ออกจากห้องเป็นกลุ่มแรก</p>
+          )}
         </Card>
       )}
 
-      <div>
-        <p className="mb-1 px-1 font-hand text-2xl">แน่นสุดตอนนี้</p>
+      <Card color={C.white} className="p-5">
+        <p className="font-hand text-2xl font-bold">แน่นสุดตอนนี้</p>
         {hot.length === 0 ? (
-          <p className="px-1 text-sm text-black/50">โล่งทั้งโรงเรียน</p>
+          <p className="mt-2 text-sm font-semibold text-black/50">โล่งทั้งโรงเรียน</p>
         ) : (
-          <ol className="flex flex-col gap-2">
+          <ol className="mt-3 flex flex-col gap-3">
             {hot.slice(0, 5).map((h, i) => (
-              <li key={h.edge.name} className="flex items-center gap-3 rounded-2xl border-2 border-black bg-white px-3 py-2.5 text-sm">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style={{ background: LEVELS[h.level].color }}>
-                  {i + 1}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {h.edge.name}
-                  {h.floors && <span className="text-black/50"> · ชั้น {floorRange(h.floors)}</span>}
-                </span>
-                <span className="text-xs tabular-nums text-black/50">~{Math.round(h.people).toLocaleString("th-TH")}</span>
+              <li key={h.edge.name}>
+                <div className="flex items-baseline gap-2 text-sm">
+                  <b className="w-4 shrink-0 tabular-nums">{i + 1}</b>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{h.edge.name}</span>
+                  {h.floors && <span className="shrink-0 rounded-full bg-[#F7F2EA] px-2 text-xs font-semibold">ชั้น {floorRange(h.floors)}</span>}
+                  <span className="shrink-0 text-xs tabular-nums text-black/50">{Math.round(h.people).toLocaleString("th-TH")} คน</span>
+                </div>
+                <div className="ml-6 mt-1.5 h-3 overflow-hidden rounded-full bg-[#F7F2EA]">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-500"
+                    style={{ width: `${Math.max(6, (h.people / Math.max(1, ...hot.slice(0, 5).map((x) => x.people))) * 100)}%`, background: LEVELS[h.level].color }}
+                  />
+                </div>
               </li>
             ))}
           </ol>
         )}
-        {worstFloors.length > 0 && (
-          <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4">
-            {worstFloors.map((f) => (
-              <button
-                key={`${f.building}-${f.floor}`}
-                onClick={() => setSelected(f.building)}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 text-xs font-semibold"
-              >
-                <i className="h-2.5 w-2.5 rounded-full" style={{ background: LEVELS[f.level].color }} />
-                {bName(f.building)} ชั้น {f.floor}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+
+        {/* ทุกตึก ทุกชั้นในภาพเดียว: แท่งตึก สีตามความแน่นของทางเดินชั้นนั้น แตะเพื่อดูผังห้อง */}
+        <p className="mt-6 text-sm font-bold">ทางเดินแต่ละชั้น</p>
+        <div className="mt-2 grid grid-cols-8 items-end gap-1.5">
+          {BUILDINGS.map((b) => (
+            <button
+              key={b.id}
+              onClick={() => setSelected(selected === b.id ? null : b.id)}
+              aria-label={`ดูผังห้อง ${b.name}`}
+              aria-pressed={selected === b.id}
+              className="press flex flex-col items-stretch gap-1"
+            >
+              <span className={`flex flex-col gap-[3px] rounded-[10px] p-[3px] ${selected === b.id ? "bg-[#1D1D1F]" : "bg-[#F7F2EA]"}`}>
+                {Array.from({ length: b.floors }, (_, i) => b.floors - i).map((f) => {
+                  const fl = floors.get(b.id + "-" + f);
+                  return <i key={f} className="h-[14px] rounded-[5px]" style={{ background: fl ? LEVELS[fl.level].color : "#fff" }} />;
+                })}
+              </span>
+              <span className="text-center text-[11px] font-bold">{bName(b.id).replace("อาคารบริหาร", "บริหาร")}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
 
       <div>
-        <label className="flex h-14 items-center gap-3 rounded-full border-[3px] border-black bg-white px-5 shadow-[4px_4px_0_#000]">
+        <label className="flex h-14 items-center gap-3 rounded-full bg-white px-5">
           <Icon name="door" size={22} />
           <input
             value={query}
@@ -342,24 +382,31 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
             className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-black/35"
           />
         </label>
-        {found?.error && <p className="mt-2 px-2 text-sm">ไม่พบห้องนี้ · ใช้เลข 3 หลัก</p>}
+        {found?.error && <p className="mt-2 px-2 text-sm font-semibold">ไม่พบห้องนี้ ลองพิมพ์เลข 3 หลัก</p>}
         {found && !found.error && (
-          <div className="mt-3 rounded-[28px] border-[3px] border-black bg-[#B9A2FF] p-5 shadow-[5px_5px_0_#000]">
-            <p className="font-hand text-2xl leading-tight">{found.place.label}</p>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <span className="flex items-center gap-1.5">
-                <Icon name="door" size={16} /> ประตูหน้า {found.gate} นาที
+          <Card color={C.lilac} className="rise mt-3 p-5 text-white">
+            <p className="font-hand text-2xl font-bold leading-tight">{found.place.label}</p>
+            {found.place.sub && <p className="text-sm font-semibold text-white/80">{found.place.sub}</p>}
+            <div className="mt-3 grid grid-cols-2 gap-2 text-black">
+              <span className="flex flex-col rounded-[18px] bg-white px-3 py-2">
+                <span className="flex items-center gap-1 text-xs font-semibold text-black/55">
+                  <Icon name="door" size={14} /> จากประตูหน้า
+                </span>
+                <b className="text-xl tabular-nums">{found.gate} นาที</b>
               </span>
-              <span className="flex items-center gap-1.5">
-                <Icon name="boat" size={16} /> ท่าเรือ {found.pier} นาที
+              <span className="flex flex-col rounded-[18px] bg-white px-3 py-2">
+                <span className="flex items-center gap-1 text-xs font-semibold text-black/55">
+                  <Icon name="boat" size={14} /> จากท่าเรือ
+                </span>
+                <b className="text-xl tabular-nums">{found.pier} นาที</b>
               </span>
               {found.stair && (
-                <span className="flex items-center gap-1.5">
+                <span className="col-span-2 flex items-center gap-2 rounded-[18px] bg-white px-3 py-2 text-sm font-semibold">
                   <Icon name="stairs" size={16} /> {found.stair}
                 </span>
               )}
             </div>
-          </div>
+          </Card>
         )}
       </div>
 
@@ -373,7 +420,8 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
           <li>ความแน่นใช้เกณฑ์ Fruin ที่ใช้ออกแบบสถานีรถไฟ: นับคนต่อความกว้างทางเดิน 1 เมตรต่อนาที (บันไดรับคนได้น้อยกว่าทางราบ)</li>
           <li>สีพื้นแต่ละชั้น = จุดที่แน่นที่สุดของชั้นนั้น (ระเบียง หรือบันไดที่ขึ้นลงชั้นนั้น)</li>
           <li>สมมติว่าพอออดดัง ทุกคนออกจากห้องภายใน 2 นาที (เลิกเรียน 3 นาที, ตอนเช้าทยอยมา 20 นาที) และมาทางเรือ {Math.round(PIER_SHARE * 100)}%</li>
-          <li>ยังไม่รู้ว่าแต่ละอาคารมีบันไดกี่ตัวจริง สมมติว่ามี 2 ตัวที่หัว-ท้ายอาคาร · {BUILDINGS.find((b) => b.note)?.note}</li>
+          <li>ยังไม่รู้ว่าแต่ละอาคารมีบันไดกี่ตัวจริง สมมติว่ามี 2 ตัวที่หัว-ท้ายอาคาร</li>
+          <li>{BUILDINGS.find((b) => b.note)?.note}</li>
           <li>บ้าน ต้นไม้ รถ เรือรอบโรงเรียนวาดไว้ให้ดูเป็นบรรยากาศ ไม่ใช่ตำแหน่งจริง</li>
           <li>ลานหน้าเสาธงวาดเป็นลานใต้โดมที่มีเส้นสนามบาส สนามฟุตซอล คำว่า &ldquo;คณะราษฎร์&rdquo; และเวที ตามที่นักเรียนเล่า ยังไม่ได้เทียบกับรูปถ่ายจริง</li>
           <li>เป็นการคาดการณ์จากตาราง ไม่ใช่กล้องนับคนจริง</li>

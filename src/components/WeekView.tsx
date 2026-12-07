@@ -1,17 +1,15 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
-import { DAY_NAMES, periodIndexAt, subjectName, TIMETABLE, type ClassTimetable } from "@/lib/timetable";
-import { SubjectArt, subjectKey, SUBJECT } from "./art";
+import { DAY_NAMES, periodIndexAt, periodLabel, subjectName, TIMETABLE, type ClassTimetable } from "@/lib/timetable";
+import { SubjectIcon, subjectKey, SUBJECT } from "./art";
 
 export const SHORT_DAY = ["จ", "อ", "พ", "พฤ", "ศ"];
-// สีประจำวันแบบไทย
-const DAY_COLOR = ["#FFE066", "#FF9DB8", "#7DDC8B", "#FF9354", "#7DB3FF"];
 
-/** แถบเลือกวัน ใช้ซ้ำหลายหน้า */
+/** แถบเลือกวัน ใช้ซ้ำหลายหน้า: ปุ่มเม็ดยาในราง วันที่เลือกเป็นสีดำ วันนี้มีจุดเหลือง */
 export function DayStrip({ day, today, onPick }: { day: number; today?: number; onPick: (d: number) => void }) {
   return (
-    <div className="flex gap-1.5" role="tablist">
+    <div className="grid grid-cols-5 gap-1 rounded-full bg-white p-1" role="tablist">
       {SHORT_DAY.map((d, i) => (
         <button
           key={d}
@@ -19,87 +17,96 @@ export function DayStrip({ day, today, onPick }: { day: number; today?: number; 
           aria-selected={day === i}
           aria-label={`วัน${DAY_NAMES[i]}`}
           onClick={() => onPick(i)}
-          className={`relative h-11 flex-1 rounded-2xl border-2 border-black text-sm font-bold transition-transform ${
-            day === i ? "-translate-y-0.5 shadow-[3px_3px_0_#000]" : "bg-white"
-          }`}
-          style={day === i ? { background: DAY_COLOR[i] } : undefined}
+          className={`press relative h-11 rounded-full text-[15px] font-bold transition-colors ${day === i ? "bg-[#1D1D1F] text-white" : "text-black/70"}`}
         >
           {d}
-          {today === i && <i className="absolute -top-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black px-1.5 text-[9px] font-bold leading-4 text-white">วันนี้</i>}
+          {today === i && <i className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-[#F3B63F]" aria-label="วันนี้" />}
         </button>
       ))}
     </div>
   );
 }
 
-/** ตารางทั้งวัน: การ์ดสีตามวิชา มีรูปของประจำวิชา ไม่มีเส้นคั่น */
+/** ตารางทั้งวัน: เวลาอยู่คอลัมน์ซ้าย ชื่อวิชาตัวโต ห้องเป็นป้ายดำด้านขวา คาบที่ผ่านแล้วจางลง คาบตอนนี้มีแถบเวลา */
 export default function WeekView({ cls, now }: { cls: ClassTimetable; now: { dayIndex: number; minutes: number } }) {
   const today = now.dayIndex;
   const [day, setDay] = useState(today <= 4 ? today : 0);
   const slots = cls.days[day]?.slots ?? [];
-  const current = today === day ? periodIndexAt(now.minutes) : -1;
+  const isToday = today === day;
+  const current = isToday ? periodIndexAt(now.minutes) : -1;
 
   return (
     <section>
       <div className="mb-3 flex items-end justify-between px-1">
-        <h2 className="font-hand text-[1.7rem] leading-none">ตาราง ม.{cls.id}</h2>
-        {cls.homeroom && <p className="rounded-full bg-black px-2.5 py-0.5 text-xs font-semibold text-white">ห้องประจำ {cls.homeroom}</p>}
+        <h2 className="font-hand text-[1.8rem] font-bold leading-none">ตาราง ม.{cls.id}</h2>
+        {cls.homeroom && <p className="rounded-full bg-white px-3 py-1 text-xs font-semibold">ห้องประจำ {cls.homeroom}</p>}
       </div>
       <DayStrip day={day} today={today <= 4 ? today : undefined} onPick={setDay} />
 
-      <ol className="mt-4 flex flex-col gap-2.5">
+      <ol className="mt-4 flex flex-col gap-2">
         {slots.map((s, i) => {
           if (!s) return null;
           const name = subjectName(s);
           const k = subjectKey(s, name);
-          const isClass = s.type === "class";
+          const [start, end] = TIMETABLE.periods[i]?.time.split("-") ?? [];
+          const toMin = (t?: string) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : 0);
           const on = i === current;
-          const time = TIMETABLE.periods[i]?.time.split("-") ?? [];
-          if (!isClass)
+          const past = isToday && !on && toMin(end) <= now.minutes;
+
+          if (s.type !== "class")
             return (
-              <li key={i} className={`relative flex items-center gap-3 rounded-2xl px-3 py-2 ${on ? "border-[3px] border-black shadow-[3px_3px_0_#000]" : ""}`} style={{ background: `${SUBJECT[k].color}66` }}>
-                <svg viewBox="0 0 100 100" className="h-7 w-7 shrink-0" aria-hidden>
-                  <SubjectArt k={k} />
-                </svg>
-                <span className="text-sm font-semibold">{name}</span>
-                <span className="ml-auto text-xs tabular-nums text-black/55">{time[0]}</span>
-                {on && <Now />}
+              <li key={i} className={`flex items-center gap-3 px-1 py-1 ${past ? "opacity-40" : ""}`}>
+                <span className="w-12 shrink-0 text-right text-xs font-semibold tabular-nums text-black/50">{start}</span>
+                <span className="h-px flex-1 bg-black/15" />
+                <span className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: SUBJECT[k].soft }}>
+                  {name}
+                </span>
+                <span className="h-px w-4 bg-black/15" />
               </li>
             );
+
+          const teacher = s.teacher && s.teacher !== "ที่ปรึกษา" ? s.teacher : null;
+          const progress = on ? Math.min(1, Math.max(0, (now.minutes - toMin(start)) / Math.max(1, toMin(end) - toMin(start)))) : 0;
           return (
-            <li
-              key={i}
-              className={`relative flex items-center gap-3 rounded-[22px] border-[3px] border-black p-2.5 pr-3 ${on ? "-mx-1 shadow-[5px_5px_0_#000]" : ""}`}
-              style={{ background: SUBJECT[k].color }}
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-black bg-white">
-                <svg viewBox="0 0 100 100" className="h-10 w-10" aria-hidden>
-                  <SubjectArt k={k} />
-                </svg>
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold tabular-nums text-black/60">
-                  {time[0]}–{time[1]}
-                </p>
-                <p className="truncate text-base font-bold leading-snug">{name}</p>
-                {s.teacher && s.teacher !== "ที่ปรึกษา" && <p className="truncate text-xs text-black/65">{s.teacher}</p>}
+            <li key={i} className={`flex items-stretch gap-3 ${past ? "opacity-45" : ""}`}>
+              <div className="flex w-12 shrink-0 flex-col items-end pt-3">
+                <b className="text-[15px] leading-none tabular-nums">{start}</b>
+                <span className="mt-1 text-[11px] tabular-nums text-black/45">{end}</span>
               </div>
-              {s.room && (
-                <span className="flex shrink-0 flex-col items-center rounded-xl bg-black px-2.5 py-1 text-white">
-                  <span className="text-[9px] leading-none text-white/60">ห้อง</span>
-                  <b className="text-base leading-tight tabular-nums">{s.room}</b>
-                </span>
-              )}
-              {on && <Now />}
+              <div
+                className={`relative min-w-0 flex-1 overflow-hidden rounded-[22px] p-3 pl-3.5 ${on ? "ring-[3px] ring-[#1D1D1F]" : ""}`}
+                style={{ background: on ? SUBJECT[k].color : SUBJECT[k].soft }}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white">
+                    <SubjectIcon k={k} className="h-9 w-9" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-semibold text-black/55">
+                      {on ? "ตอนนี้" : periodLabel(i)}
+                      {s.code ? `  ${s.code}` : ""}
+                    </p>
+                    <p className="text-[17px] font-bold leading-tight">{name}</p>
+                    {teacher && <p className="truncate text-[13px] text-black/65">{teacher}</p>}
+                  </div>
+                  {s.room && (
+                    <span className="flex min-w-14 shrink-0 flex-col items-center rounded-2xl bg-[#1D1D1F] px-2.5 py-1.5 text-white">
+                      <span className="text-[10px] leading-none text-white/60">ห้อง</span>
+                      <b className="text-lg leading-tight tabular-nums">{s.room}</b>
+                    </span>
+                  )}
+                </div>
+                {on && (
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-black/15" aria-hidden>
+                    <div className="h-full rounded-full bg-[#1D1D1F]" style={{ width: `${Math.round(progress * 100)}%` }} />
+                  </div>
+                )}
+              </div>
             </li>
           );
         })}
       </ol>
-      {cls.advisor && <p className="mt-3 px-1 text-xs text-black/50">ครูที่ปรึกษา {cls.advisor}</p>}
+      {cls.advisor && <p className="mt-4 px-1 text-xs text-black/50">ครูที่ปรึกษา {cls.advisor}</p>}
     </section>
   );
-}
-
-function Now() {
-  return <span className="absolute -right-2 -top-3 rotate-6 rounded-full border-2 border-black bg-white px-2 text-[11px] font-bold">ตอนนี้</span>;
 }

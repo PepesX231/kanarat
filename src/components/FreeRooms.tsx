@@ -10,17 +10,17 @@ export const PERIODS = TIMETABLE.periods.map((p, i) => ({ ...p, i })).filter((p)
 
 export function PeriodStrip({ period, onPick, nowIdx }: { period: number; onPick: (i: number) => void; nowIdx?: number }) {
   return (
-    <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1">
+    <div className="grid grid-cols-5 gap-1.5">
       {PERIODS.map((p) => (
         <button
           key={p.i}
           onClick={() => onPick(p.i)}
-          className={`flex h-12 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-black px-3 leading-tight ${
-            period === p.i ? "bg-black text-white" : "bg-white"
-          }`}
+          aria-pressed={period === p.i}
+          className={`press relative flex h-14 flex-col items-center justify-center rounded-2xl leading-tight ${period === p.i ? "bg-[#1D1D1F] text-white" : "bg-white"}`}
         >
-          <span className={`text-[10px] ${period === p.i ? "text-white/60" : "text-black/50"}`}>{p.i === nowIdx ? "ตอนนี้" : `คาบ ${p.key}`}</span>
+          <span className={`text-[11px] font-semibold ${period === p.i ? "text-white/60" : "text-black/50"}`}>คาบ {p.key}</span>
           <b className="text-sm tabular-nums">{p.time.split("-")[0]}</b>
+          {p.i === nowIdx && <i className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#F3B63F]" aria-label="ตอนนี้" />}
         </button>
       ))}
     </div>
@@ -41,10 +41,10 @@ export default function FreeRooms({ now }: { now: { dayIndex: number; minutes: n
       <PeriodStrip period={period} onPick={setPeriod} nowIdx={day === now.dayIndex ? nowIdx : undefined} />
 
       <div className="flex items-center justify-between px-1 pt-1">
-        <p className="font-hand text-[1.7rem] leading-none">ว่าง {free} ห้อง</p>
+        <p className="font-hand text-[1.7rem] font-bold leading-none">ว่าง {free} ห้อง</p>
         <p className="flex items-center gap-3 text-xs font-semibold">
           <span className="flex items-center gap-1">
-            <i className="h-3.5 w-3.5 rounded border-2 border-black bg-[#7DDC8B]" /> ว่าง
+            <i className="h-3.5 w-3.5 rounded bg-[#7DDC8B]" /> ว่าง
           </span>
           <span className="flex items-center gap-1">
             <i className="h-3.5 w-3.5 rounded bg-[#ddd]" /> มีเรียน

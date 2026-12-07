@@ -1,85 +1,112 @@
-﻿"use client";
+"use client";
 
 import { DAY_NAMES, nowInfo, periodLabel, subjectName, type ClassTimetable, type Slot } from "@/lib/timetable";
-import { Card, Mascot, SubjectArt, subjectKey, SUBJECT } from "./art";
-import { Icon } from "./ink";
+import { C, Card, Shapes, SubjectIcon, subjectKey, SUBJECT } from "./art";
 
-// ชื่อวิชาภาษาไทยตัดคำกลางคำไม่ได้ (เช่น "วิทยาศาสตร์") เลยย่อตัวหนังสือตามคำที่ยาวที่สุดให้พอดีบรรทัด
+// ชื่อวิชาภาษาไทยตัดคำกลางคำไม่ได้ เลยย่อตัวหนังสือตามคำที่ยาวที่สุดให้พอดีบรรทัด
 const MARKS = /[ัิ-ฺ็-๎]/g;
 function titleSize(title: string) {
   const words = [...new Intl.Segmenter("th", { granularity: "word" }).segment(title)].map((w) => w.segment);
   const longest = Math.max(1, ...words.map((w) => w.replace(MARKS, "").length));
-  return longest <= 8 ? "2.4rem" : `${Math.max(1.5, (2.4 * 7.8) / longest).toFixed(2)}rem`;
+  return longest <= 7 ? "2.5rem" : `${Math.max(1.5, (2.5 * 7) / longest).toFixed(2)}rem`;
 }
 
 export function fmtMin(min: number) {
   return `${String(Math.floor(min / 60)).padStart(2, "0")}.${String(min % 60).padStart(2, "0")}`;
 }
 
-function where(s: Slot | null | undefined) {
-  if (!s || s.type !== "class") return null;
-  return [s.room && `ห้อง ${s.room}`, s.teacher && s.teacher !== "ที่ปรึกษา" ? s.teacher : null].filter(Boolean).join(" · ");
+function teacherOf(s: Slot | null | undefined) {
+  return s?.type === "class" && s.teacher && s.teacher !== "ที่ปรึกษา" ? s.teacher : null;
+}
+function roomOf(s: Slot | null | undefined) {
+  return s?.type === "class" ? s.room : null;
 }
 
-/** หัวหน้า "วันนี้": การ์ดสีประจำวิชา + มาสคอตถือของของวิชานั้น บอกว่าตอนนี้เรียนอะไร ที่ไหน อีกกี่นาที */
+/** หัวหน้า "วันนี้": ตอนนี้เรียนอะไร ห้องไหน อีกกี่นาที (ห้องตัวโต แถบเวลาที่เหลือ) */
 export default function NowCard({ cls, now }: { cls: ClassTimetable; now: { dayIndex: number; minutes: number } }) {
   const info = nowInfo(cls, now);
 
-  let kicker = "";
+  const pills: string[] = [];
   let title = "";
-  let sub: string | null = null;
   let slot: Slot = null;
+  let progress: number | null = null;
   let next: { time: string; name: string; room?: string | null } | null = null;
+  let sub: string | null = null;
 
   if (info.state === "class") {
-    kicker = `${periodLabel(info.current.periodIndex)} · เหลือ ${info.minutesLeft} นาที`;
+    pills.push(periodLabel(info.current.periodIndex), `เหลือ ${info.minutesLeft} นาที`);
     slot = info.current.slot;
     title = subjectName(slot);
-    sub = where(slot);
-    if (info.next) next = { time: fmtMin(info.next.start), name: subjectName(info.next.slot), room: info.next.slot?.type === "class" ? info.next.slot.room : null };
+    progress = 1 - info.minutesLeft / Math.max(1, info.current.end - info.current.start);
+    if (info.next) next = { time: fmtMin(info.next.start), name: subjectName(info.next.slot), room: roomOf(info.next.slot) };
   } else if (info.state === "between") {
-    kicker = `คาบต่อไป · อีก ${info.minutesUntil} นาที`;
+    pills.push("คาบต่อไป", `อีก ${info.minutesUntil} นาที`);
     slot = info.next.slot;
     title = subjectName(slot);
-    sub = where(slot);
   } else {
-    kicker = info.state === "done" ? "เลิกเรียนแล้ว" : "วันหยุด";
+    pills.push(info.state === "done" ? "เลิกเรียนแล้ว" : "วันหยุด");
     if (info.nextDay) {
       const tomorrow = info.nextDay.dayIndex === (now.dayIndex + 1) % 7;
       title = `${tomorrow ? "พรุ่งนี้" : `วัน${DAY_NAMES[info.nextDay.dayIndex]}`} ${fmtMin(info.nextDay.first.start)}`;
-      sub = `คาบแรก: ${subjectName(cls.days[info.nextDay.dayIndex]?.slots.find((s) => s?.type === "class") ?? null)}`;
+      sub = `คาบแรก ${subjectName(cls.days[info.nextDay.dayIndex]?.slots.find((s) => s?.type === "class") ?? null)}`;
     } else title = "พักผ่อน";
   }
 
   const sleepy = info.state === "done" || info.state === "weekend";
   const k = sleepy ? "home" : subjectKey(slot, title);
-  const color = sleepy ? "#B9A2FF" : SUBJECT[k].color;
+  const room = roomOf(slot);
+  const teacher = teacherOf(slot);
 
   return (
-    <Card color={color} topo className="min-h-[230px] p-5 pr-[42%]">
-      <p className="relative inline-flex items-center gap-1.5 rounded-full bg-black px-3 py-1 text-xs font-semibold text-white">
-        <Icon name="clock" size={14} />
-        {kicker}
-      </p>
-      <h1 className="relative mt-2 font-hand leading-[1.05] break-words" style={{ fontSize: titleSize(title) }}>
+    <Card color={sleepy ? SUBJECT.home.soft : SUBJECT[k].color} className="rise p-5">
+      {sleepy ? (
+        <Shapes variant={2} a={C.lilac} className="pointer-events-none absolute -right-2 -top-2 w-36" />
+      ) : (
+        <span className="pointer-events-none absolute right-4 top-4 flex h-[84px] w-[84px] items-center justify-center rounded-[24px] bg-white">
+          <SubjectIcon k={k} className="h-14 w-14" />
+        </span>
+      )}
+
+      <div className="relative flex flex-wrap gap-1.5 pr-24">
+        {pills.map((p) => (
+          <span key={p} className="inline-flex h-8 items-center rounded-full bg-[#1D1D1F] px-3.5 text-sm font-semibold text-white">
+            {p}
+          </span>
+        ))}
+      </div>
+
+      <h1 className="relative mt-4 pr-20 font-hand font-bold leading-[1.08]" style={{ fontSize: titleSize(title) }}>
         {title}
       </h1>
-      {sub && <p className="relative mt-1.5 text-[15px] font-semibold">{sub}</p>}
+      {sub && <p className="relative mt-1 text-base font-semibold">{sub}</p>}
+
+      {(room || teacher) && (
+        <div className="relative mt-4 flex items-end gap-3">
+          {room && (
+            <div className="rounded-[20px] bg-[#1D1D1F] px-4 py-2 text-white">
+              <p className="text-xs text-white/60">ห้อง</p>
+              <p className="font-hand text-[2rem] font-bold leading-none tabular-nums">{room}</p>
+            </div>
+          )}
+          {teacher && <p className="pb-1 text-[15px] font-semibold leading-snug">{teacher}</p>}
+        </div>
+      )}
+
+      {progress !== null && (
+        <div className="relative mt-5 h-3 overflow-hidden rounded-full bg-black/15" aria-hidden>
+          <div className="h-full rounded-full bg-[#1D1D1F]" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </div>
+      )}
+
       {next && (
-        <p className="relative z-10 mt-4 inline-flex max-w-[150%] items-center gap-2 rounded-full border-2 border-black bg-white px-3 py-1 text-sm">
-          <span className="whitespace-nowrap text-black/50">ต่อไป</span>
-          <b className="whitespace-nowrap tabular-nums">{next.time}</b>
-          <span className="truncate">{next.name}</span>
-          {next.room && <b>{next.room}</b>}
-        </p>
+        <div className="relative mt-3 flex items-center gap-3 rounded-[20px] bg-white/75 px-4 py-3">
+          <span className="text-xs font-semibold text-black/50">ต่อไป</span>
+          <b className="tabular-nums">{next.time}</b>
+          <span className="min-w-0 flex-1 truncate font-semibold">{next.name}</span>
+          {next.room && <b className="rounded-full bg-[#1D1D1F] px-2.5 py-0.5 text-sm text-white tabular-nums">{next.room}</b>}
+        </div>
       )}
       {!cls.verified && <p className="relative mt-3 text-xs font-semibold">ตารางห้องนี้อ่านได้ไม่ครบ เช็กกับตารางจริงด้วย</p>}
-      <Mascot
-        pose={sleepy ? "sit" : "hold"}
-        mood={sleepy ? "o" : "smile"}
-        holding={sleepy ? undefined : <SubjectArt k={k} />}
-        className="pointer-events-none absolute -bottom-2 -right-3 w-[50%] max-w-60"
-      />
     </Card>
   );
 }

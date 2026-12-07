@@ -95,7 +95,7 @@ export default function MusicView() {
       <WaterScene
         level={player.level}
         side
-        className="h-[460px] rounded-[32px] border-[3px] border-black shadow-[5px_5px_0_#000]"
+        className="h-[460px] rounded-[32px]"
       >
         <nav
           aria-label="แนวเพลง"
@@ -138,7 +138,7 @@ export default function MusicView() {
 
       {/* กำลังเล่น */}
       <section
-        className="relative overflow-hidden rounded-[28px] border-[3px] border-black p-4 shadow-[5px_5px_0_#000]"
+        className="relative overflow-hidden rounded-[28px] p-4"
         style={{
           background: current ? playingCat.color : "#fff",
           color: current ? playingCat.ink : "#000",
@@ -150,7 +150,7 @@ export default function MusicView() {
               <img
                 src={current.cover}
                 alt=""
-                className="h-24 w-24 shrink-0 -rotate-3 rounded-2xl border-[3px] border-black bg-white object-cover shadow-[3px_3px_0_#000]"
+                className="h-24 w-24 shrink-0 -rotate-3 rounded-2xl bg-white object-cover"
               />
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-wide opacity-70">
@@ -163,7 +163,7 @@ export default function MusicView() {
               </div>
             </div>
             <button
-              className="mt-4 block h-3 w-full overflow-hidden rounded-full border-2 border-black bg-white"
+              className="mt-4 block h-3 w-full overflow-hidden rounded-full bg-white"
               aria-label="เลื่อนไปช่วงอื่นของเพลง"
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
@@ -191,28 +191,28 @@ export default function MusicView() {
               <button
                 onClick={() => player.toggleShuffle()}
                 aria-pressed={s.shuffle}
-                className={`flex h-11 items-center rounded-full border-2 border-black px-3 text-xs font-bold ${s.shuffle ? "bg-black text-white" : "bg-white text-black"}`}
+                className={`flex h-11 items-center rounded-full px-3 text-xs font-bold ${s.shuffle ? "bg-black text-white" : "bg-white text-black"}`}
               >
                 สุ่ม
               </button>
               <button
                 onClick={() => player.prev()}
                 aria-label="เพลงก่อนหน้า"
-                className="flex h-12 w-12 rotate-180 items-center justify-center rounded-full border-2 border-black bg-white text-black"
+                className="flex h-12 w-12 rotate-180 items-center justify-center rounded-full bg-white text-black"
               >
                 <Icon name="next" size={20} />
               </button>
               <button
                 onClick={() => player.toggle()}
                 aria-label={s.playing ? "หยุด" : "เล่น"}
-                className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-black bg-black text-white shadow-[3px_3px_0_#fff]"
+                className="flex h-16 w-16 items-center justify-center rounded-full bg-black text-white"
               >
                 <Icon name={s.playing ? "pause" : "play"} size={28} />
               </button>
               <button
                 onClick={() => player.next()}
                 aria-label="เพลงถัดไป"
-                className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-black bg-white text-black"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black"
               >
                 <Icon name="next" size={20} />
               </button>
@@ -220,7 +220,7 @@ export default function MusicView() {
                 href={current.page}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-11 items-center rounded-full border-2 border-black bg-white px-3 text-xs font-bold text-black"
+                className="flex h-11 items-center rounded-full bg-white px-3 text-xs font-bold text-black"
               >
                 อัลบั้ม
               </a>
@@ -277,7 +277,7 @@ export default function MusicView() {
                 <li key={t.id}>
                   <button
                     onClick={() => (on ? player.toggle() : play(i))}
-                    className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors ${on ? "border-2 border-black" : "hover:bg-mist"}`}
+                    className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors ${on ? "" : "hover:bg-mist"}`}
                     style={
                       on
                         ? { background: category.color, color: category.ink }
@@ -319,7 +319,7 @@ export default function MusicView() {
         {tracks && tracks.length > shown && (
           <button
             onClick={() => setShown((n) => n + 40)}
-            className="mt-3 h-12 w-full rounded-full border-2 border-black font-semibold"
+            className="mt-3 h-12 w-full rounded-full font-semibold"
           >
             ดูเพิ่มอีก {Math.min(40, tracks.length - shown)} เพลง
           </button>
@@ -328,7 +328,7 @@ export default function MusicView() {
 
       <p className="px-1 text-xs leading-relaxed text-black/50">
         เพลงทั้งหมดเป็นผลงานของศิลปินอิสระที่ปล่อยให้ฟังฟรีด้วยสัญญาอนุญาต Creative Commons
-        ผ่านค่ายเพลงออนไลน์ใน Internet Archive · ชื่อศิลปินและสัญญาอนุญาตอยู่ในการ์ดเพลง กด
+        ผ่านค่ายเพลงออนไลน์ใน Internet Archive ชื่อศิลปินและสัญญาอนุญาตอยู่ในการ์ดเพลง กด
         &ldquo;อัลบั้ม&rdquo; เพื่อไปหน้าต้นทางและสนับสนุนศิลปิน
       </p>
     </div>
