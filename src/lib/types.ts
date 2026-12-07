@@ -36,4 +36,12 @@ export type ChatMessage = {
   author_name: string;
   body: string;
   created_at: string;
+  kind?: "text" | "image" | "voice";
+  /** ที่อยู่ไฟล์ใน Storage: <room_id>/<uuid>.<ext> */
+  media?: string | null;
+  /** ความดังของเสียง 0-9a-z ทีละช่วง */
+  wave?: string | null;
+  duration?: number | null;
 };
+
+export type ChatRead = { user_id: string; last_id: number };

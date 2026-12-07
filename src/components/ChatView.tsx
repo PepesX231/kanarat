@@ -2,16 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBackend, type AuthUser } from "@/lib/backend";
-import { isSchoolEmail, SCHOOL_DOMAIN, type ChatMessage, type ChatRoom } from "@/lib/types";
+import { isSchoolEmail, SCHOOL_DOMAIN, type ChatMessage, type ChatRead, type ChatRoom } from "@/lib/types";
 import { theme, type Profile } from "@/lib/profile";
 import { Icon } from "./ink";
 import { OPEN_INSTALL } from "./InstallApp";
 import { disablePush, enablePush, PUSH_CHANGED, pushState, refreshPush, type PushState } from "@/lib/push";
 import { Clay, type ClayName } from "./clay";
+import { canRecord, ImageBubble, shrinkImage, useMediaUrls, VoiceBubble, VoiceRecorder } from "./ChatMedia";
 import { Avatar, PROFILE_CHANGED, ProfileCard, ProfileEditor, Sheet, useProfiles } from "./Profile";
 
 function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+  return new Date(iso).toLocaleTimeString("th-TH", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Bangkok",
+  });
 }
 
 /** ห้องของโรงเรียน: หน้าตาเฉพาะ */
@@ -19,7 +24,13 @@ const SCHOOL_LOOK: Record<string, { art: ClayName; bg: string; fg: string; accen
   แชทรวม: { art: "bubble", bg: "#141414", fg: "#ffffff", accent: "#B5D45B" },
   ของหาย: { art: "key", bg: "#B5D45B", fg: "#141414", accent: "#141414" },
 };
-const lookOf = (r: ChatRoom) => SCHOOL_LOOK[r.name] ?? { art: "bubble" as ClayName, bg: "#141414", fg: "#fff", accent: "#B5D45B" };
+const lookOf = (r: ChatRoom) =>
+  SCHOOL_LOOK[r.name] ?? {
+    art: "bubble" as ClayName,
+    bg: "#141414",
+    fg: "#fff",
+    accent: "#B5D45B",
+  };
 
 export function useMe() {
   const backend = getBackend();
@@ -99,7 +110,15 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
           <div className="absolute bottom-6 left-6 flex gap-2">
             {(["star", "ghost", "crown"] as const).map((a, i) => (
               <span key={a} className="-ml-2 first:ml-0" style={{ zIndex: 3 - i }}>
-                <Avatar p={{ avatar: a, photo: null, theme: ["lime", "sky", "rose"][i], frame: "ring" }} size={44} />
+                <Avatar
+                  p={{
+                    avatar: a,
+                    photo: null,
+                    theme: ["lime", "sky", "rose"][i],
+                    frame: "ring",
+                  }}
+                  size={44}
+                />
               </span>
             ))}
           </div>
@@ -156,7 +175,14 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
       {school.map((r, i) => {
         const L = lookOf(r);
         const list = recent[r.id] ?? [];
-        const people = [...new Set(list.slice().reverse().map((m) => m.user_id))].slice(0, 4);
+        const people = [
+          ...new Set(
+            list
+              .slice()
+              .reverse()
+              .map((m) => m.user_id),
+          ),
+        ].slice(0, 4);
         const last = list[list.length - 1];
         return (
           <button
@@ -172,7 +198,9 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
                 {timeLabel(last.created_at)}
               </p>
             )}
-            <div className={`float pointer-events-none absolute -right-6 ${i === 0 ? "-bottom-4 h-48 w-48" : "-bottom-6 h-40 w-40"} rotate-[-8deg]`}>
+            <div
+              className={`float pointer-events-none absolute -right-6 ${i === 0 ? "-bottom-4 h-48 w-48" : "-bottom-6 h-40 w-40"} rotate-[-8deg]`}
+            >
               <Clay name={L.art} className="h-full w-full" />
             </div>
             {people.length > 0 && (
@@ -190,18 +218,28 @@ export default function ChatView({ myClass }: { myClass: string | null }) {
 
       <div className="grid grid-cols-2 gap-3">
         {mine.map((r) => (
-          <button key={r.id} onClick={() => setRoomId(r.id)} className="press flex h-28 flex-col justify-between rounded-[28px] bg-white p-4 text-left">
+          <button
+            key={r.id}
+            onClick={() => setRoomId(r.id)}
+            className="press flex h-28 flex-col justify-between rounded-[28px] bg-white p-4 text-left"
+          >
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141414] text-[#B5D45B]">
               <Icon name={r.kind === "private" ? "lock" : "hash"} size={18} />
             </span>
             <span className="truncate text-[17px] font-bold">{r.name}</span>
           </button>
         ))}
-        <button onClick={() => setSheet("create")} className="press flex h-28 flex-col items-center justify-center gap-1 rounded-[28px] border-2 border-dashed border-black/15">
+        <button
+          onClick={() => setSheet("create")}
+          className="press flex h-28 flex-col items-center justify-center gap-1 rounded-[28px] border-2 border-dashed border-black/15"
+        >
           <Icon name="plus" size={26} />
           <span className="text-sm font-semibold text-black/55">สร้างห้อง</span>
         </button>
-        <button onClick={() => setSheet("join")} className="press flex h-28 flex-col items-center justify-center gap-1 rounded-[28px] border-2 border-dashed border-black/15">
+        <button
+          onClick={() => setSheet("join")}
+          className="press flex h-28 flex-col items-center justify-center gap-1 rounded-[28px] border-2 border-dashed border-black/15"
+        >
           <Icon name="lock" size={24} />
           <span className="text-sm font-semibold text-black/55">ใส่รหัส</span>
         </button>
@@ -241,7 +279,10 @@ function Bell() {
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState<PushState | null>(null);
   useEffect(() => {
-    const read = () => pushState().then(setSt).catch(() => setSt("unsupported"));
+    const read = () =>
+      pushState()
+        .then(setSt)
+        .catch(() => setSt("unsupported"));
     read();
     window.addEventListener(PUSH_CHANGED, read);
     return () => window.removeEventListener(PUSH_CHANGED, read);
@@ -304,7 +345,11 @@ export function GoogleG() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
       <path fill="#141414" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z" />
-      <path fill="#141414" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" opacity=".75" />
+      <path
+        fill="#141414"
+        d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"
+        opacity=".75"
+      />
       <path fill="#141414" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z" opacity=".55" />
       <path fill="#141414" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6Z" opacity=".9" />
     </svg>
@@ -392,7 +437,10 @@ function JoinByCode({ onJoined }: { onJoined: (id: string) => void }) {
         className="h-16 rounded-full bg-white text-center font-hand text-3xl font-bold tracking-[.4em] uppercase outline-none placeholder:text-lg placeholder:tracking-normal placeholder:font-normal"
       />
       {err && <p className="text-center text-sm">{err}</p>}
-      <button disabled={code.length !== 6} className="press h-14 rounded-full bg-[#141414] text-[17px] font-bold text-[#B5D45B] disabled:opacity-30">
+      <button
+        disabled={code.length !== 6}
+        className="press h-14 rounded-full bg-[#141414] text-[17px] font-bold text-[#B5D45B] disabled:opacity-30"
+      >
         เข้า
       </button>
     </form>
@@ -407,8 +455,14 @@ function RoomView({ room, user, onBack, onLeft }: { room: ChatRoom; user: AuthUs
   const [menu, setMenu] = useState<number | null>(null);
   const [card, setCard] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [reads, setReads] = useState<Record<string, number>>({});
   const bottom = useRef<HTMLDivElement>(null);
-  const prof = useProfiles(msgs.map((m) => m.user_id));
+  const picker = useRef<HTMLInputElement>(null);
+  const marked = useRef(0);
+  const media = useMediaUrls(msgs.map((m) => m.media ?? ""));
+  const prof = useProfiles([...msgs.map((m) => m.user_id), ...Object.keys(reads)]);
   const L = room.kind === "school" ? lookOf(room) : null;
 
   useEffect(() => {
@@ -434,8 +488,80 @@ function RoomView({ room, user, onBack, onLeft }: { room: ChatRoom; user: AuthUs
   }, [backend, room.id]);
 
   useEffect(() => {
+    let alive = true;
+    const put = (r: ChatRead) =>
+      setReads((cur) => ({
+        ...cur,
+        [r.user_id]: Math.max(cur[r.user_id] ?? 0, Number(r.last_id)),
+      }));
+    backend
+      .listReads(room.id)
+      .then((rs) => alive && rs.forEach(put))
+      .catch(() => {});
+    const off = backend.subscribeReads(room.id, put);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [backend, room.id]);
+
+  // เราอ่านถึงข้อความล่าสุดแล้ว (เฉพาะตอนจอเปิดอยู่)
+  const lastId = msgs[msgs.length - 1]?.id ?? 0;
+  useEffect(() => {
+    const mark = () => {
+      if (document.visibilityState !== "visible" || !lastId || lastId <= marked.current || backend.mode !== "live") return;
+      marked.current = lastId;
+      backend.markRead(room.id, lastId).catch(() => {});
+    };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => document.removeEventListener("visibilitychange", mark);
+  }, [backend, room.id, lastId]);
+
+  useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [msgs.length]);
+
+  const refresh = async () => {
+    if (backend.mode === "live") setMsgs(await backend.listMessages(room.id));
+  };
+
+  const sendImage = async (file: File | undefined) => {
+    if (!file) return;
+    setErr(null);
+    setSending(true);
+    try {
+      const { blob, ext } = await shrinkImage(file);
+      await backend.sendMedia(room.id, "image", blob, ext);
+      await refresh();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSending(false);
+      if (picker.current) picker.current.value = "";
+    }
+  };
+
+  const sendVoice = async (blob: Blob, ext: string, duration: number, wave: string) => {
+    setRecording(false);
+    setSending(true);
+    try {
+      await backend.sendMedia(room.id, "voice", blob, ext, { duration, wave });
+      await refresh();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // "อ่านแล้ว" ใต้ข้อความล่าสุดของเรา
+  const myLast = [...msgs].reverse().find((m) => m.user_id === user.id);
+  const seenBy = myLast
+    ? Object.entries(reads)
+        .filter(([uid, id]) => uid !== user.id && id >= myLast.id)
+        .map(([uid]) => uid)
+    : [];
 
   const send = async () => {
     const body = text.trim();
@@ -444,7 +570,7 @@ function RoomView({ room, user, onBack, onLeft }: { room: ChatRoom; user: AuthUs
     try {
       await backend.sendMessage(room.id, body);
       setText("");
-      if (backend.mode === "live") setMsgs(await backend.listMessages(room.id));
+      await refresh();
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -453,12 +579,19 @@ function RoomView({ room, user, onBack, onLeft }: { room: ChatRoom; user: AuthUs
   return (
     <section className="flex h-[calc(100dvh-11rem-var(--dock)-env(safe-area-inset-bottom))] min-h-[18rem] flex-col">
       <div className="flex items-center gap-2 pb-2">
-        <button onClick={onBack} className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white" aria-label="กลับ">
+        <button
+          onClick={onBack}
+          className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white"
+          aria-label="กลับ"
+        >
           <Icon name="back" size={20} />
         </button>
         <span
           className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full"
-          style={{ background: L?.bg ?? "#141414", color: L?.accent ?? "#B5D45B" }}
+          style={{
+            background: L?.bg ?? "#141414",
+            color: L?.accent ?? "#B5D45B",
+          }}
         >
           {L ? <Clay name={L.art} className="h-9 w-9" /> : <Icon name={room.kind === "private" ? "lock" : "hash"} size={18} />}
         </span>
@@ -516,15 +649,45 @@ function RoomView({ room, user, onBack, onLeft }: { room: ChatRoom; user: AuthUs
                     {p?.name || m.author_name}
                   </button>
                 )}
-                <button
-                  onClick={() => setMenu(menu === m.id ? null : m.id)}
-                  className={`whitespace-pre-wrap break-words rounded-[22px] px-4 py-2 text-left text-[15px] ${
-                    mine ? "rounded-br-md bg-[#141414] text-white" : "rounded-bl-md bg-white"
-                  }`}
-                >
-                  {m.body}
-                  <span className={`ml-2 text-[10px] ${mine ? "text-white/45" : "text-black/35"}`}>{timeLabel(m.created_at)}</span>
-                </button>
+                {m.kind === "image" ? (
+                  <div
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setMenu(m.id);
+                    }}
+                  >
+                    <ImageBubble url={media(m.media)} mine={mine} />
+                  </div>
+                ) : m.kind === "voice" ? (
+                  <VoiceBubble url={media(m.media)} duration={m.duration ?? 1} wave={m.wave ?? ""} mine={mine} />
+                ) : (
+                  <button
+                    onClick={() => setMenu(menu === m.id ? null : m.id)}
+                    className={`whitespace-pre-wrap break-words rounded-[22px] px-4 py-2 text-left text-[15px] ${
+                      mine ? "rounded-br-md bg-[#141414] text-white" : "rounded-bl-md bg-white"
+                    }`}
+                  >
+                    {m.body}
+                    <span className={`ml-2 text-[10px] ${mine ? "text-white/45" : "text-black/35"}`}>{timeLabel(m.created_at)}</span>
+                  </button>
+                )}
+                {m.kind && m.kind !== "text" && (
+                  <button onClick={() => setMenu(menu === m.id ? null : m.id)} className="px-2 pt-0.5 text-[10px] text-black/35">
+                    {timeLabel(m.created_at)}
+                  </button>
+                )}
+                {m.id === myLast?.id && seenBy.length > 0 && (
+                  <span className="mt-1 flex items-center gap-1 pr-1 text-[11px] font-semibold text-black/45">
+                    <span className="flex">
+                      {seenBy.slice(0, 3).map((uid, j) => (
+                        <span key={uid} className="-ml-1.5 first:ml-0" style={{ zIndex: 3 - j }}>
+                          <Avatar p={prof(uid)} size={16} />
+                        </span>
+                      ))}
+                    </span>
+                    อ่านแล้ว{seenBy.length > 1 ? ` ${seenBy.length}` : ""}
+                  </span>
+                )}
                 {menu === m.id && (
                   <div className="mt-1 flex gap-2 text-xs">
                     {mine ? (
@@ -560,24 +723,59 @@ function RoomView({ room, user, onBack, onLeft }: { room: ChatRoom; user: AuthUs
       </div>
 
       {err && <p className="px-3 pb-1 text-center text-xs">{err}</p>}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-        className="flex h-14 items-center gap-2 rounded-full bg-white pl-5 pr-1.5 shadow-[0_6px_20px_rgba(20,20,20,.08)]"
-      >
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={500}
-          placeholder="พิมพ์…"
-          className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"
-        />
-        <button aria-label="ส่ง" className="press flex h-11 w-11 items-center justify-center rounded-full bg-[#B5D45B] text-[#141414] disabled:bg-black/10 disabled:text-black/30" disabled={!text.trim()}>
-          <Icon name="send" size={18} />
-        </button>
-      </form>
+      <input ref={picker} type="file" accept="image/*" className="hidden" onChange={(e) => sendImage(e.target.files?.[0])} />
+      {recording ? (
+        <VoiceRecorder onSend={sendVoice} onCancel={() => setRecording(false)} onError={setErr} />
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+          className="flex h-14 items-center gap-2 rounded-full bg-white pl-5 pr-1.5 shadow-[0_6px_20px_rgba(20,20,20,.08)]"
+        >
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={500}
+            placeholder="พิมพ์…"
+            className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"
+          />
+          {text.trim() ? (
+            <button aria-label="ส่ง" className="press flex h-11 w-11 items-center justify-center rounded-full bg-[#B5D45B] text-[#141414]">
+              <Icon name="send" size={18} />
+            </button>
+          ) : sending ? (
+            <span className="flex h-11 w-11 items-center justify-center">
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-black/15 border-t-[#141414]" />
+            </span>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => picker.current?.click()}
+                aria-label="ส่งรูป"
+                className="press flex h-11 w-11 items-center justify-center rounded-full text-[#141414]"
+              >
+                <Icon name="image" size={24} />
+              </button>
+              {canRecord() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErr(null);
+                    setRecording(true);
+                  }}
+                  aria-label="อัดเสียง"
+                  className="press flex h-11 w-11 items-center justify-center rounded-full bg-[#141414] text-[#B5D45B]"
+                >
+                  <Icon name="mic" size={22} />
+                </button>
+              )}
+            </>
+          )}
+        </form>
+      )}
 
       {card && (
         <Sheet onClose={() => setCard(null)}>

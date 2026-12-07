@@ -177,6 +177,30 @@ await ok('push_targets รหัสถูก ได้เครื่องข�
 await ok('ห้องโรงเรียนไม่เด้ง', async () => { const m = (await db.query("select id from chat_messages where body='ชื่อใหม่'")).rows[0].id; return (await as(null, 'select * from push_targets($1,$2)', [m, secret])).length === 0; });
 await ok('ทิ้งเครื่องที่หมดอายุได้', async () => { await as(null, 'select push_drop($1,$2)', [ep, secret]); return (await db.query('select 1 from push_subscriptions')).rows.length === 0; });
 
+// ---- รูป / เสียง / อ่านแล้ว
+const fid = '0e4f5c1a-1111-4a1a-9a1a-123456789abc';
+await sleep(2100);
+await ok('b ส่งรูปในห้องลับ', () => as('b', "insert into chat_messages (room_id, body, kind, media) values ($1, '', 'image', $2)", [pRoom, pRoom + '/' + fid + '.jpg']));
+await sleep(2100);
+await denied('ส่งรูปที่ไฟล์อยู่ห้องอื่นไม่ได้', () => as('b', "insert into chat_messages (room_id, body, kind, media) values ($1, '', 'image', $2)", [pRoom, main + '/' + fid + '.jpg']));
+await sleep(2100);
+await denied('ลิงก์รูปแปลก ๆ ไม่ได้', () => as('b', "insert into chat_messages (room_id, body, kind, media) values ($1, '', 'image', 'https://evil/x.jpg')", [pRoom]));
+await sleep(2100);
+await ok('b ส่งเสียง 5 วิ', () => as('b', "insert into chat_messages (room_id, body, kind, media, duration, wave) values ($1, '', 'voice', $2, 5, 'a3z09')", [pRoom, pRoom + '/' + fid + '.webm']));
+await sleep(2100);
+await denied('เสียงยาวเกิน 60 วิไม่ได้', () => as('b', "insert into chat_messages (room_id, body, kind, media, duration) values ($1, '', 'voice', $2, 90)", [pRoom, pRoom + '/' + fid + '.webm']));
+await denied('ข้อความว่างไม่ได้', () => as('c', "insert into chat_messages (room_id, body) values ($1, '  ')", [main]));
+await ok('เห็นไฟล์ห้องลับได้ (สมาชิก)', async () => (await as('a', 'select can_see_media($1) as v', [pRoom + '/' + fid + '.jpg']))[0].v === true);
+await ok('คนนอกห้องลับไม่เห็นไฟล์', async () => (await as('c', 'select can_see_media($1) as v', [pRoom + '/' + fid + '.jpg']))[0].v === false);
+await ok('ชื่อไฟล์แปลกไม่เห็น', async () => (await as('a', 'select can_see_media($1) as v', ['../etc/passwd']))[0].v === false);
+const lastId = (await db.query('select max(id) as m from chat_messages where room_id=$1', [pRoom])).rows[0].m;
+await ok('a อ่านแล้ว', () => as('a', 'select mark_read($1, $2)', [pRoom, lastId]));
+await ok('อ่านเกินข้อความล่าสุดไม่ได้ (ตัดให้)', async () => { await as('a', 'select mark_read($1, $2)', [pRoom, 999999]); return Number((await as('b', 'select last_id from chat_reads where room_id=$1', [pRoom]))[0].last_id) === Number(lastId); });
+await denied('c อ่านห้องที่ไม่ได้อยู่ไม่ได้', () => as('c', 'select mark_read($1, 1)', [pRoom]));
+await ok('c ไม่เห็นว่าใครอ่านห้องลับ', async () => (await as('c', 'select * from chat_reads where room_id=$1', [pRoom])).length === 0);
+await denied('เขียน chat_reads ตรง ๆ ไม่ได้', () => as('c', 'insert into chat_reads (room_id, user_id, last_id) values ($1, $2, 1)', [main, U.c[0]]));
+await ok('แจ้งเตือนรูปขึ้นว่า ส่งรูป', async () => { await as('a', 'select push_subscribe($1,$2,$3)', ['https://fcm.googleapis.com/fcm/send/a', 'k', 'x']); const m = (await db.query("select id from chat_messages where kind='image'")).rows[0].id; const r = await as(null, 'select body from push_targets($1,$2)', [m, secret]); return r.length === 1 && r[0].body === 'ส่งรูป'; });
+
 // ---- ย้ายจากฐานเก่า (4 ห้อง) ต้องเหลือ 2
 await db.exec("insert into chat_rooms (name, kind) values ('เรือ / การเดินทาง', 'school')");
 await db.exec(schema);

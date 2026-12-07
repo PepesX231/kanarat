@@ -431,3 +431,109 @@ end $$;
 drop trigger if exists chat_message_push on public.chat_messages;
 create trigger chat_message_push after insert on public.chat_messages
   for each row execute function public.chat_message_push();
+
+-- =====================================================================
+-- รูป / ข้อความเสียง / อ่านแล้ว
+-- ไฟล์อยู่ใน Storage bucket "chat" (ไม่สาธารณะ) ที่ <room_id>/<uuid>.<ext>
+-- เห็นไฟล์ได้เฉพาะคนที่เห็นห้องนั้น
+-- =====================================================================
+alter table public.chat_messages add column if not exists kind text not null default 'text';
+alter table public.chat_messages add column if not exists media text;
+alter table public.chat_messages add column if not exists wave text;
+alter table public.chat_messages add column if not exists duration smallint;
+alter table public.chat_messages drop constraint if exists chat_messages_body_check;
+alter table public.chat_messages drop constraint if exists chat_messages_shape;
+alter table public.chat_messages add constraint chat_messages_shape check (
+  char_length(body) <= 500 and (
+    (kind = 'text' and media is null and wave is null and duration is null and char_length(btrim(body)) >= 1)
+    or (kind = 'image' and media ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|webp|png)$'
+        and split_part(media, '/', 1) = room_id::text and wave is null and duration is null)
+    or (kind = 'voice' and media ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(webm|m4a|mp4|ogg)$'
+        and split_part(media, '/', 1) = room_id::text and duration between 1 and 60
+        and (wave is null or wave ~ '^[0-9a-z]{1,64}$'))
+  ));
+grant insert (room_id, body, kind, media, wave, duration) on public.chat_messages to authenticated;
+
+-- ไฟล์ที่ชื่อถูกแบบ และอยู่ในห้องที่เราเห็น
+create or replace function public.chat_media_room(object_name text)
+returns uuid language sql immutable as $$
+  select case when object_name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|webp|png|webm|m4a|mp4|ogg)$'
+    then split_part(object_name, '/', 1)::uuid end
+$$;
+create or replace function public.can_see_media(object_name text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(public.can_see_room(public.chat_media_room(object_name)), false)
+$$;
+
+-- Storage (มีเฉพาะบน Supabase จริง)
+do $outer$ begin
+  if to_regclass('storage.objects') is null then return; end if;
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('chat', 'chat', false, 5242880,
+          array['image/jpeg', 'image/webp', 'image/png', 'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'video/mp4'])
+  on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+  -- กันอัปโหลดรัว: ไม่เกิน 10 ไฟล์ต่อนาทีต่อคน
+  execute $f$
+    create or replace function public.my_recent_uploads()
+    returns integer language sql stable security definer set search_path = public, storage as $$
+      select count(*)::int from storage.objects
+      where bucket_id = 'chat' and owner = auth.uid() and created_at > now() - interval '1 minute'
+    $$ $f$;
+
+  execute 'drop policy if exists chat_media_read on storage.objects';
+  execute $p$ create policy chat_media_read on storage.objects for select to authenticated
+    using (bucket_id = 'chat' and public.can_see_media(name)) $p$;
+  execute 'drop policy if exists chat_media_upload on storage.objects';
+  execute $p$ create policy chat_media_upload on storage.objects for insert to authenticated
+    with check (bucket_id = 'chat' and public.can_see_media(name) and public.my_recent_uploads() < 10) $p$;
+end $outer$;
+
+-- อ่านถึงข้อความไหนแล้ว (ต่อห้อง ต่อคน)
+create table if not exists public.chat_reads (
+  room_id    uuid not null references public.chat_rooms (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  last_id    bigint not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+alter table public.chat_reads enable row level security;
+drop policy if exists reads_select on public.chat_reads;
+create policy reads_select on public.chat_reads for select to authenticated using (public.can_see_room(room_id));
+revoke all on public.chat_reads from anon, authenticated;
+grant select on public.chat_reads to authenticated;
+
+create or replace function public.mark_read(p_room uuid, p_last bigint)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.can_see_room(p_room) then raise exception 'not allowed'; end if;
+  -- อ่านได้ไม่เกินข้อความล่าสุดที่มีจริงในห้อง
+  p_last := least(p_last, coalesce((select max(id) from public.chat_messages where room_id = p_room), 0));
+  insert into public.chat_reads (room_id, user_id, last_id) values (p_room, auth.uid(), p_last)
+  on conflict (room_id, user_id) do update set last_id = greatest(public.chat_reads.last_id, excluded.last_id), updated_at = now()
+  where excluded.last_id > public.chat_reads.last_id;
+end $$;
+revoke all on function public.mark_read(uuid, bigint) from public, anon;
+grant execute on function public.mark_read(uuid, bigint) to authenticated;
+
+do $$ begin
+  alter publication supabase_realtime add table public.chat_reads;
+exception when duplicate_object then null; end $$;
+
+-- แจ้งเตือน: รูป/เสียงขึ้นข้อความสั้น ๆ แทน
+create or replace function public.push_targets(p_message bigint, p_secret text)
+returns table (endpoint text, p256dh text, auth text, room_id uuid, room_name text, author_name text, body text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_secret is null or p_secret is distinct from (select c.secret from private.push_config c where c.id = 1) then
+    raise exception 'bad secret';
+  end if;
+  return query
+    select s.endpoint, s.p256dh, s.auth, r.id, r.name, m.author_name,
+           case m.kind when 'image' then 'ส่งรูป' when 'voice' then 'ส่งข้อความเสียง' else m.body end
+    from public.chat_messages m
+    join public.chat_rooms r on r.id = m.room_id
+    join public.chat_members cm on cm.room_id = m.room_id and cm.user_id <> m.user_id
+    join public.push_subscriptions s on s.user_id = cm.user_id
+    where m.id = p_message and not m.hidden and m.created_at > now() - interval '5 minutes';
+end $$;

@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { SCHOOL_DOMAIN, type ChatMessage, type ChatRoom, type FerryReport, type FerryStatus } from "./types";
+import { SCHOOL_DOMAIN, type ChatMessage, type ChatRead, type ChatRoom, type FerryReport, type FerryStatus } from "./types";
 import { cleanDraft, emptyProfile, type Profile, type ProfileDraft } from "./profile";
 
 export type AuthUser = { id: string; email: string; name: string; photo: string | null };
@@ -26,6 +26,13 @@ export interface Backend {
   reportMessage(id: number): Promise<void>;
   /** ข้อความใหม่แบบเรียลไทม์ คืนฟังก์ชันเลิกฟัง */
   subscribeRoom(roomId: string, onMessage: (m: ChatMessage) => void): () => void;
+  /** ส่งรูป/เสียง: อัปไฟล์แล้วส่งข้อความชี้ไปที่ไฟล์ */
+  sendMedia(roomId: string, kind: "image" | "voice", file: Blob, ext: string, extra?: { duration?: number; wave?: string }): Promise<void>;
+  /** ลิงก์ชั่วคราวของไฟล์ (ไฟล์ไม่สาธารณะ) */
+  mediaUrls(paths: string[]): Promise<Record<string, string>>;
+  markRead(roomId: string, lastId: number): Promise<void>;
+  listReads(roomId: string): Promise<ChatRead[]>;
+  subscribeReads(roomId: string, onRead: (r: ChatRead) => void): () => void;
   /** โปรไฟล์ของหลายคน (ใช้แสดงรูป/ชื่อในแชท) */
   getProfiles(ids: string[]): Promise<Profile[]>;
   /** โปรไฟล์ของเรา (ยังไม่เคยตั้ง = ค่าเริ่มต้นจากบัญชี Google) */
@@ -129,7 +136,7 @@ class SupabaseBackend implements Backend {
   async listMessages(roomId: string) {
     const { data, error } = await this.sb
       .from("chat_messages")
-      .select("id, room_id, user_id, author_name, body, created_at")
+      .select("id, room_id, user_id, author_name, body, created_at, kind, media, wave, duration")
       .eq("room_id", roomId)
       .order("id", { ascending: false })
       .limit(60);
@@ -140,6 +147,46 @@ class SupabaseBackend implements Backend {
   async sendMessage(roomId: string, body: string) {
     const { error } = await this.sb.from("chat_messages").insert({ room_id: roomId, body: body.trim() });
     if (error) throw friendlyError(error);
+  }
+
+  async sendMedia(roomId: string, kind: "image" | "voice", file: Blob, ext: string, extra: { duration?: number; wave?: string } = {}) {
+    const path = `${roomId}/${crypto.randomUUID()}.${ext}`;
+    const up = await this.sb.storage.from("chat").upload(path, file, { contentType: file.type.split(";")[0] || undefined, upsert: false });
+    if (up.error) throw new Error("อัปโหลดไม่ได้ ลองใหม่อีกที");
+    const { error } = await this.sb.from("chat_messages").insert({
+      room_id: roomId, body: "", kind, media: path,
+      duration: kind === "voice" ? Math.max(1, Math.min(60, Math.round(extra.duration ?? 1))) : null,
+      wave: kind === "voice" ? extra.wave || null : null,
+    });
+    if (error) throw friendlyError(error);
+  }
+
+  async mediaUrls(paths: string[]) {
+    const want = [...new Set(paths)].filter(Boolean);
+    if (!want.length) return {};
+    const { data } = await this.sb.storage.from("chat").createSignedUrls(want, 60 * 60 * 6);
+    return Object.fromEntries((data ?? []).filter((d) => d.signedUrl && d.path).map((d) => [d.path!, d.signedUrl as string]));
+  }
+
+  async markRead(roomId: string, lastId: number) {
+    await this.sb.rpc("mark_read", { p_room: roomId, p_last: lastId });
+  }
+
+  async listReads(roomId: string) {
+    const { data } = await this.sb.from("chat_reads").select("user_id, last_id").eq("room_id", roomId);
+    return (data ?? []) as ChatRead[];
+  }
+
+  subscribeReads(roomId: string, onRead: (r: ChatRead) => void) {
+    const ch = this.sb
+      .channel(`reads-${roomId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_reads", filter: `room_id=eq.${roomId}` }, (p) =>
+        onRead(p.new as ChatRead),
+      )
+      .subscribe();
+    return () => {
+      void this.sb.removeChannel(ch);
+    };
   }
 
   async deleteMessage(id: number) {
@@ -360,6 +407,36 @@ class DemoBackend implements Backend {
     this.save(db);
     this.bc?.postMessage(m);
     this.local.forEach((cb) => cb(m));
+  }
+
+  // ไฟล์ในโหมดทดลองอยู่แค่ในหน้านี้ (ไม่เก็บถาวร)
+  private files = new Map<string, string>();
+
+  async sendMedia(roomId: string, kind: "image" | "voice", file: Blob, ext: string, extra: { duration?: number; wave?: string } = {}) {
+    const db = this.chat();
+    this.requireUser(db);
+    const path = `${roomId}/${crypto.randomUUID()}.${ext}`;
+    this.files.set(path, URL.createObjectURL(file));
+    const m: ChatMessage = {
+      id: Date.now(), room_id: roomId, user_id: DEMO_USER.id, author_name: DEMO_USER.name, body: "",
+      created_at: new Date().toISOString(), kind, media: path,
+      duration: kind === "voice" ? Math.max(1, Math.round(extra.duration ?? 1)) : null, wave: extra.wave ?? null,
+    };
+    db.messages.push(m);
+    this.save(db);
+    this.local.forEach((cb) => cb(m));
+  }
+
+  async mediaUrls(paths: string[]) {
+    return Object.fromEntries(paths.filter((p) => this.files.has(p)).map((p) => [p, this.files.get(p)!]));
+  }
+
+  async markRead() {}
+  async listReads() {
+    return [];
+  }
+  subscribeReads() {
+    return () => {};
   }
 
   async deleteMessage(id: number) {
