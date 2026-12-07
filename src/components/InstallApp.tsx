@@ -15,6 +15,7 @@ declare global {
 }
 
 export const OPEN_INSTALL = "kanarat:install";
+const SHOWN_KEY = "kanarat-install-shown";
 
 type Kind = "ios" | "android" | "inapp" | "other";
 
@@ -26,7 +27,7 @@ function detect(): Kind {
   return "other";
 }
 
-function installed() {
+export function installed() {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
@@ -35,6 +36,7 @@ export default function InstallApp() {
   const [bip, setBip] = useState<BIP | null>(null);
   const [kind, setKind] = useState<Kind>("other");
   const [done, setDone] = useState(false);
+  const [bar, setBar] = useState(false);
 
   useEffect(() => {
     if (installed()) return;
@@ -65,20 +67,55 @@ export default function InstallApp() {
     window.addEventListener("beforeinstallprompt", onBip);
     window.addEventListener("appinstalled", onInstalled);
     window.addEventListener(OPEN_INSTALL, onOpen);
+    // ยังไม่ได้ติดตั้ง: แถบติดตั้งค้างไว้ตลอด (เฉพาะหน้าแอป) และเปิดแผ่นติดตั้งให้เองครั้งแรกของการเข้าเว็บ
+    const onApp = url.pathname === "/";
+    // รอหน้าโหลดใต้น้ำจบก่อน
+    const showBar = window.setTimeout(() => setBar(onApp), 1700);
+    let auto = 0;
+    if (onApp && !wantsInstall && sessionStorage.getItem(SHOWN_KEY) !== "1") {
+      auto = window.setTimeout(() => {
+        sessionStorage.setItem(SHOWN_KEY, "1");
+        setOpen(true);
+      }, 2200);
+    }
     if (wantsInstall) {
+      sessionStorage.setItem(SHOWN_KEY, "1");
       setOpen(true);
       url.searchParams.delete("install");
       url.searchParams.delete("openExternalBrowser");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
     return () => {
+      clearTimeout(auto);
+      clearTimeout(showBar);
       window.removeEventListener("beforeinstallprompt", onBip);
       window.removeEventListener("appinstalled", onInstalled);
       window.removeEventListener(OPEN_INSTALL, onOpen);
     };
   }, []);
 
-  if (!open) return null;
+  // เว้นที่ให้แถบติดตั้ง (เนื้อหาและช่องพิมพ์แชทจะไม่โดนบัง)
+  useEffect(() => {
+    document.documentElement.style.setProperty("--bar", bar && !done ? "4.75rem" : "0px");
+  }, [bar, done]);
+
+  if (!open)
+    return bar && !done ? (
+      <button
+        onClick={() => setOpen(true)}
+        className="press fixed inset-x-3 z-30 mx-auto flex h-16 max-w-[26rem] items-center gap-3 rounded-[22px] bg-white pl-2 pr-2 text-left text-[#141414] shadow-[0_10px_30px_rgba(20,20,20,.18)]"
+        style={{ bottom: "calc(5.25rem + var(--dock) + env(safe-area-inset-bottom))" }}
+        aria-label="ติดตั้งแอป"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons/icon-192.png" alt="" className="h-12 w-12 rounded-[14px]" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold leading-tight">ติดตั้งแอป</span>
+          <span className="block text-xs text-black/50">เปิดไว เด้งแจ้งเตือนได้</span>
+        </span>
+        <span className="flex h-11 items-center rounded-full bg-[#141414] px-5 text-sm font-bold text-[#B5D45B]">ติดตั้ง</span>
+      </button>
+    ) : null;
 
   const install = async () => {
     if (!bip) return;

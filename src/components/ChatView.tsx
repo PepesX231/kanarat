@@ -577,7 +577,7 @@ function RoomView({ room, user, onBack, onLeft }: { room: ChatRoom; user: AuthUs
   };
 
   return (
-    <section className="flex h-[calc(100dvh-11rem-var(--dock)-env(safe-area-inset-bottom))] min-h-[18rem] flex-col">
+    <section className="flex h-[calc(100dvh-11rem-var(--dock)-var(--bar)-env(safe-area-inset-bottom))] min-h-[18rem] flex-col">
       <div className="flex items-center gap-2 pb-2">
         <button
           onClick={onBack}

@@ -84,7 +84,7 @@ export default function App() {
     );
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-[calc(6.5rem+var(--dock)+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-[calc(6.5rem+var(--dock)+var(--bar)+env(safe-area-inset-bottom))]">
       <header className="flex items-center justify-between px-5 pb-2 pt-4">
         <p className="font-hand font-bold text-lg font-semibold">คณะราษฎร์วันนี้</p>
         <button

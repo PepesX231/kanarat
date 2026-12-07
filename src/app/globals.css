@@ -71,6 +71,7 @@ button {
 
 /* Netlify ฟรีมีป้าย "Powered by Netlify" มุมขวาล่างที่ปิดไม่ได้: แถบเมนูล่างเผื่อที่ใต้ไอคอนให้ป้ายนั่งอยู่ในแถบพอดี */
 :root {
+  --bar: 0px;
   --dock: 0px;
 }
 html[data-badge] {

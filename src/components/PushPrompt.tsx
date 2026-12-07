@@ -5,6 +5,7 @@ import { isSchoolEmail } from "@/lib/types";
 import { enablePush, PUSH_CHANGED, pushState } from "@/lib/push";
 import { useMe } from "./ChatView";
 import { Clay } from "./clay";
+import { installed } from "./InstallApp";
 import { Sheet } from "./Profile";
 
 const ASK_KEY = "kanarat-push-ask";
@@ -17,7 +18,7 @@ export default function PushPrompt() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!user || !isSchoolEmail(user.email)) return;
+    if (!user || !isSchoolEmail(user.email) || !installed()) return;
     const last = Number(localStorage.getItem(ASK_KEY) || 0);
     if (Date.now() - last < WAIT_DAYS * 864e5) return;
     let alive = true;
