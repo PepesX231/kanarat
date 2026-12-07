@@ -96,3 +96,19 @@ html[data-badge] {
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 .float { animation: float 4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .float { animation: none; } }
+
+/* กรอบรูปโปรไฟล์แบบหมุน */
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 3s linear infinite; }
+
+/* แผ่นเลื่อนขึ้นจากล่าง */
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-up { animation: sheet-up .28s cubic-bezier(.2,.9,.3,1); }
+
+/* จุดกระพริบ "สด" */
+@keyframes live-dot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+.live-dot { animation: live-dot 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-slow, .sheet-up, .live-dot { animation: none; }
+}

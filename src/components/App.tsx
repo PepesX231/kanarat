@@ -1,20 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { OPEN_INSTALL } from "./InstallApp";
 import { useEffect, useRef, useState } from "react";
-import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
-import ChatView from "./ChatView";
+import { bangkokNow, findClass } from "@/lib/timetable";
+import ChatView, { useMe } from "./ChatView";
+import MeView from "./MeView";
+import { Avatar } from "./Profile";
 import ClassPicker from "./ClassPicker";
 import CrowdView from "./CrowdView";
 import FindView from "./FindView";
 import LearnView from "./LearnView";
-import { NavIcon, type NavIconName } from "./ink";
+import { Icon, NavIcon, type NavIconName } from "./ink";
 import MusicView, { usePlayer } from "./MusicView";
 import TodayView from "./TodayView";
 import WaterScene from "./WaterScene";
 
-type Tab = "me" | "map" | "learn" | "music" | "chat" | "find";
+type Tab = "me" | "profile" | "map" | "learn" | "music" | "chat" | "find";
 const CLASS_KEY = "kanarat-class";
 const SPLASH_KEY = "kanarat-splash";
 
@@ -36,6 +36,7 @@ export default function App() {
   // เวลาจริงอ่านหลังเปิดหน้าเท่านั้น (ตอน build ไม่มี "ตอนนี้")
   const [now, setNow] = useState({ dayIndex: 0, minutes: 0 });
   const music = usePlayer();
+  const { me } = useMe();
   const splashSeen = useRef<boolean | null>(null);
 
   useEffect(() => {
@@ -61,7 +62,6 @@ export default function App() {
   };
 
   const cls = findClass(classId);
-  const updated = TIMETABLE.source?.checkedAt ?? TIMETABLE.generatedAt;
 
   if (!mounted || splash)
     return (
@@ -77,23 +77,27 @@ export default function App() {
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-[calc(6.5rem+var(--dock)+env(safe-area-inset-bottom))]">
       <header className="flex items-center justify-between px-5 pb-2 pt-4">
         <p className="font-hand font-bold text-lg font-semibold">คณะราษฎร์วันนี้</p>
-        {cls && (
-          <button
-            onClick={() => {
-              setTab("me");
-              setPicking(true);
-            }}
-            className="press h-9 rounded-full bg-black px-4 text-sm font-semibold text-white"
-            aria-label="เปลี่ยนห้อง"
-          >
-            ม.{cls.id}
-          </button>
-        )}
+        <button
+          onClick={() => setTab("profile")}
+          className="press rounded-full"
+          aria-label="ฉัน"
+          aria-current={tab === "profile" ? "page" : undefined}
+        >
+          {me ? (
+            <Avatar p={me} size={40} />
+          ) : (
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black text-white">
+              <Icon name="person" size={22} />
+            </span>
+          )}
+        </button>
       </header>
 
       <main className="flex flex-col gap-4 px-4 pt-2">
-        {tab === "me" && (!cls || picking) ? (
+        {(tab === "me" && !cls) || picking ? (
           <ClassPicker current={cls?.id ?? null} onPick={choose} onCancel={cls ? () => setPicking(false) : undefined} />
+        ) : tab === "profile" ? (
+          <MeView myClass={cls?.id ?? null} onPickClass={() => setPicking(true)} />
         ) : tab === "me" && cls ? (
           <TodayView cls={cls} now={now} />
         ) : tab === "map" ? (
@@ -103,23 +107,12 @@ export default function App() {
         ) : tab === "music" ? (
           <MusicView />
         ) : tab === "chat" ? (
-          <ChatView />
+          <ChatView myClass={cls?.id ?? null} />
         ) : (
           <FindView now={now} />
         )}
       </main>
 
-      {tab !== "chat" && (
-        <footer className="mt-10 px-6 text-center text-[11px] leading-relaxed text-black/40">
-          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน
-          <span className="mt-1 flex justify-center gap-4">
-            <Link href="/privacy" className="underline">ความเป็นส่วนตัว</Link>
-            <Link href="/poster" className="underline">โปสเตอร์ QR</Link>
-            <button onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL))} className="underline">ติดตั้งแอป</button>
-          </span>
-          ตารางเช็กล่าสุด {new Date(updated).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}
-        </footer>
-      )}
 
       <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md rounded-t-[28px] bg-[#141414] px-2 pt-2 pb-[calc(0.5rem+var(--dock)+env(safe-area-inset-bottom))] text-white">
         <div className="flex justify-between">
@@ -128,7 +121,10 @@ export default function App() {
             return (
               <button
                 key={key}
-                onClick={() => setTab(key)}
+                onClick={() => {
+                  setTab(key);
+                  setPicking(false);
+                }}
                 aria-current={on ? "page" : undefined}
                 className="press flex h-14 flex-1 flex-col items-center justify-center gap-1"
               >

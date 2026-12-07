@@ -2,8 +2,10 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SCHOOL_DOMAIN, type ChatMessage, type ChatRoom, type FerryReport, type FerryStatus } from "./types";
+import { cleanDraft, emptyProfile, type Profile, type ProfileDraft } from "./profile";
 
-export type AuthUser = { id: string; email: string; name: string };
+export type AuthUser = { id: string; email: string; name: string; photo: string | null };
+export type FeedbackKind = "bug" | "idea" | "other";
 
 /** ส่วนที่ต้องใช้ฐานข้อมูลกลาง: รายงานสถานะเรือ + แชท (ตารางเรียน/ฝุ่น/อากาศ ดึงอัตโนมัติ) */
 export interface Backend {
@@ -24,6 +26,12 @@ export interface Backend {
   reportMessage(id: number): Promise<void>;
   /** ข้อความใหม่แบบเรียลไทม์ คืนฟังก์ชันเลิกฟัง */
   subscribeRoom(roomId: string, onMessage: (m: ChatMessage) => void): () => void;
+  /** โปรไฟล์ของหลายคน (ใช้แสดงรูป/ชื่อในแชท) */
+  getProfiles(ids: string[]): Promise<Profile[]>;
+  /** โปรไฟล์ของเรา (ยังไม่เคยตั้ง = ค่าเริ่มต้นจากบัญชี Google) */
+  getMyProfile(): Promise<Profile | null>;
+  saveProfile(d: ProfileDraft): Promise<void>;
+  sendFeedback(kind: FeedbackKind, body: string, contact: string): Promise<void>;
 }
 
 function friendlyError(error: { message: string; code?: string } | null): Error | null {
@@ -47,6 +55,7 @@ class SupabaseBackend implements Backend {
       id: u.id,
       email: u.email ?? "",
       name: (meta.full_name as string) || (meta.name as string) || (u.email ?? "").split("@")[0],
+      photo: ((meta.avatar_url as string) || (meta.picture as string) || null) ?? null,
     };
   }
 
@@ -151,11 +160,41 @@ class SupabaseBackend implements Backend {
       void this.sb.removeChannel(ch);
     };
   }
+
+  async getProfiles(ids: string[]) {
+    const want = [...new Set(ids)].filter(Boolean);
+    if (!want.length) return [];
+    const { data, error } = await this.sb.from("profiles").select("id, name, status, bio, avatar, photo, theme, frame, cls").in("id", want);
+    if (error) throw friendlyError(error);
+    return (data ?? []) as Profile[];
+  }
+
+  async getMyProfile() {
+    const u = await this.getUser();
+    if (!u) return null;
+    const [p] = await this.getProfiles([u.id]);
+    if (p) return p;
+    // ครั้งแรก: สร้างโปรไฟล์จากชื่อและรูปในบัญชี Google ให้คนอื่นเห็นรูปเราในแชท
+    const fresh = emptyProfile(u.id, u.name, u.photo);
+    await this.saveProfile(fresh).catch(() => {});
+    return fresh;
+  }
+
+  async saveProfile(d: ProfileDraft) {
+    // ไม่ส่ง id: ฐานข้อมูลใส่ให้จากบัญชีที่ล็อกอินเอง
+    const { error } = await this.sb.from("profiles").upsert(cleanDraft(d), { onConflict: "id" });
+    if (error) throw friendlyError(error);
+  }
+
+  async sendFeedback(kind: FeedbackKind, body: string, contact: string) {
+    const { error } = await this.sb.from("feedback").insert({ kind, body: body.trim(), contact: contact.trim() || null });
+    if (error) throw friendlyError(error);
+  }
 }
 
 /* โหมดทดลอง: เก็บในเบราว์เซอร์เครื่องนี้ ใช้ดูหน้าตาก่อนต่อ Supabase */
-const DEMO_KEY = "kanarat-hub-demo-v2";
-const DEMO_USER: AuthUser = { id: "demo-user", email: "demo@" + SCHOOL_DOMAIN, name: "นักเรียนทดลอง" };
+const DEMO_KEY = "kanarat-hub-demo-v3";
+const DEMO_USER: AuthUser = { id: "demo-user", email: "demo@" + SCHOOL_DOMAIN, name: "นักเรียนทดลอง", photo: null };
 type DemoDb = {
   signedIn: boolean;
   ferry: FerryReport[];
@@ -165,10 +204,8 @@ type DemoDb = {
   messages?: ChatMessage[];
 };
 const DEMO_ROOMS: ChatRoom[] = [
-  { id: "r-school", name: "ห้องรวมทั้งโรงเรียน", topic: "คุยกันได้ทุกคน สุภาพ ๆ นะ", kind: "school", invite_code: null, created_by: null },
-  { id: "r-hw", name: "ถามการบ้าน / ติวกัน", topic: "ไม่เข้าใจตรงไหนถามได้", kind: "school", invite_code: null, created_by: null },
-  { id: "r-lost", name: "ของหาย-เจอของ", topic: "ลืมอะไรไว้ หรือเก็บของได้ บอกตรงนี้", kind: "school", invite_code: null, created_by: null },
-  { id: "r-boat", name: "เรือ / การเดินทาง", topic: "เรือ รถ ฝน น้ำขึ้น", kind: "school", invite_code: null, created_by: null },
+  { id: "r-school", name: "แชทรวม", topic: null, kind: "school", invite_code: null, created_by: null },
+  { id: "r-lost", name: "ของหาย", topic: null, kind: "school", invite_code: null, created_by: null },
 ];
 
 class DemoBackend implements Backend {
@@ -334,6 +371,39 @@ class DemoBackend implements Backend {
       this.local.delete(cb);
       this.bc?.removeEventListener("message", onBc);
     };
+  }
+
+  // ---- โปรไฟล์ / แจ้งปัญหา (โหมดทดลอง: เก็บในเครื่อง)
+  private profiles(): Record<string, Profile> {
+    try {
+      return JSON.parse(localStorage.getItem(DEMO_KEY + "-profiles") ?? "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  async getProfiles(ids: string[]) {
+    const all = this.profiles();
+    return ids.map((i) => all[i]).filter(Boolean);
+  }
+
+  async getMyProfile() {
+    if (!this.load().signedIn) return null;
+    return this.profiles()[DEMO_USER.id] ?? emptyProfile(DEMO_USER.id, DEMO_USER.name, null);
+  }
+
+  async saveProfile(d: ProfileDraft) {
+    const all = this.profiles();
+    all[DEMO_USER.id] = { id: DEMO_USER.id, ...cleanDraft(d) };
+    localStorage.setItem(DEMO_KEY + "-profiles", JSON.stringify(all));
+    const db = this.chat();
+    const name = all[DEMO_USER.id].name;
+    if (name) db.messages.forEach((m) => m.user_id === DEMO_USER.id && (m.author_name = name));
+    this.save(db);
+  }
+
+  async sendFeedback(_kind: FeedbackKind, body: string) {
+    if (body.trim().length < 3) throw new Error("เขียนอีกนิด");
   }
 }
 

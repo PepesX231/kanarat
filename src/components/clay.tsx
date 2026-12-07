@@ -5,7 +5,8 @@ import { useId, type ReactNode } from "react";
 export type ClayName =
   | "math" | "sci" | "thai" | "social" | "eng" | "pe" | "art" | "work" | "lang"
   | "flag" | "lunch" | "home" | "activity" | "other"
-  | "sun" | "umbrella" | "mask" | "ferry" | "moon" | "trophy";
+  | "sun" | "umbrella" | "mask" | "ferry" | "moon" | "trophy"
+  | "bubble" | "key" | "heart" | "crown" | "star" | "ghost";
 
 const LIME = ["#E3F39C", "#B5D45B", "#7E9C2A"];
 const INK = ["#5A5A60", "#26262A", "#08080A"];
@@ -348,6 +349,72 @@ export function Clay({ name, className }: { name: ClayName; className?: string }
         <text x="92" y="48" fontSize="11" fontWeight="800" fill={INK[1]} fontFamily="var(--font-display)">
           z
         </text>
+      </>
+    ),
+    bubble: (
+      <>
+        {shadow()}
+        <path d="M62 30C88 30 108 45 108 64C108 83 88 97 62 97C56 97 50 96 45 94L28 102L32 87C22 81 16 73 16 64C16 45 36 30 62 30Z" fill={L} />
+        {[44, 62, 80].map((x) => (
+          <circle key={x} cx={x} cy="64" r="6" fill="#141414" />
+        ))}
+        {shine(38, 44, 10, 4, -15)}
+        <path d="M30 10C46 10 58 19 58 31C58 43 46 52 30 52C27 52 24 52 21 51L10 56L13 46C7 42 2 37 2 31C2 19 14 10 30 10Z" fill={K} transform="translate(2 4) scale(.82)" />
+        <path d={sparkle(104, 20, 7)} fill={LIME[2]} />
+      </>
+    ),
+    key: (
+      <>
+        {shadow()}
+        <circle cx="42" cy="46" r="28" fill={L} />
+        <circle cx="42" cy="46" r="11" fill="#EDF2DF" />
+        <path d="M60 64L98 102L108 92L100 84L106 78L98 70L92 76L70 54Z" fill={K} />
+        {shine(30, 30, 9, 4, -35)}
+        <rect x="72" y="14" width="34" height="22" rx="7" fill={W} transform="rotate(14 89 25)" />
+        <circle cx="78" cy="22" r="3" fill={LIME[2]} />
+        <path d="M86 26h14" stroke={LIME[2]} strokeWidth="4" strokeLinecap="round" transform="rotate(14 89 25)" />
+      </>
+    ),
+    heart: (
+      <>
+        {shadow()}
+        <path d="M60 100C30 80 12 62 12 42C12 26 24 16 38 16C48 16 56 22 60 30C64 22 72 16 82 16C96 16 108 26 108 42C108 62 90 80 60 100Z" fill={L} />
+        {shine(34, 36, 11, 5, -35)}
+        <path d={sparkle(98, 16, 8)} fill={INK[1]} />
+        <path d={sparkle(16, 86, 5)} fill={LIME[2]} />
+      </>
+    ),
+    crown: (
+      <>
+        {shadow()}
+        <path d="M16 38L38 62L60 26L82 62L104 38L96 92H24Z" fill={Y} />
+        <rect x="22" y="86" width="76" height="12" rx="6" fill={K} />
+        {[16, 60, 104].map((x, i) => (
+          <circle key={x} cx={x} cy={i === 1 ? 24 : 36} r="7" fill={L} />
+        ))}
+        <circle cx="60" cy="68" r="7" fill="#fff" opacity=".85" />
+        {shine(34, 58, 4, 12, 20)}
+      </>
+    ),
+    star: (
+      <>
+        {shadow()}
+        <path d="M60 10L74 42L108 45L82 67L90 101L60 83L30 101L38 67L12 45L46 42Z" fill={L} strokeLinejoin="round" />
+        <circle cx="50" cy="58" r="4" fill="#141414" />
+        <circle cx="70" cy="58" r="4" fill="#141414" />
+        <path d="M53 68Q60 74 67 68" fill="none" stroke="#141414" strokeWidth="3" strokeLinecap="round" />
+        {shine(44, 40, 4, 10, 25)}
+      </>
+    ),
+    ghost: (
+      <>
+        {shadow()}
+        <path d="M24 100V52C24 30 40 14 60 14C80 14 96 30 96 52V100L84 92L72 100L60 92L48 100L36 92Z" fill={W} />
+        <ellipse cx="48" cy="52" rx="6" ry="8" fill="#141414" />
+        <ellipse cx="72" cy="52" rx="6" ry="8" fill="#141414" />
+        <ellipse cx="60" cy="70" rx="7" ry="5" fill={LIME[1]} />
+        {shine(38, 32, 10, 4, -30)}
+        <path d={sparkle(104, 24, 7)} fill={LIME[2]} />
       </>
     ),
   };
