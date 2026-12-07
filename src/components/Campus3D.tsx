@@ -34,6 +34,8 @@ type Props = {
   minutes: number;
   /** โอกาสฝนตก % ของช่วงเวลานี้ (null = ไม่รู้) */
   rain: number | null;
+  /** ห้องของอาคารที่เลือก: วาดเป็นกล่องในแต่ละชั้น สีเขียว = ว่าง */
+  rooms?: { room: string; floor: number; color: string }[];
 };
 
 /* ------------------------------------------------------------------ */
@@ -143,56 +145,6 @@ function makeLabel(o: LabelOpts) {
 }
 
 /** ป้ายหลายบรรทัดแบบแผงลิฟต์: บอกทุกชั้นของอาคารในป้ายเดียว ไม่ทับกัน */
-function makePanel(title: string, rows: { dot: string; text: string; sub: string }[]) {
-  const size = 11;
-  const c = document.createElement("canvas");
-  const g = c.getContext("2d")!;
-  const font = (w: number, s: number) => `${w} ${Math.round(s * S)}px "Noto Sans Thai", "Sarabun", system-ui, sans-serif`;
-  const rowH = (size + 9) * S, pad = 8 * S, dot = 10 * S;
-  g.font = font(700, size);
-  let w = g.measureText(title).width;
-  for (const r of rows) {
-    g.font = font(700, size);
-    const a = g.measureText(r.text).width;
-    g.font = font(500, size * 0.9);
-    w = Math.max(w, dot + 6 * S + a + 6 * S + g.measureText(r.sub).width);
-  }
-  c.width = Math.ceil(w + pad * 2);
-  c.height = Math.ceil(rowH * (rows.length + 1) + pad);
-  g.fillStyle = "rgba(255,255,255,0.96)";
-  g.beginPath();
-  g.roundRect(S, S, c.width - 2 * S, c.height - 2 * S, 10 * S);
-  g.fill();
-  g.strokeStyle = "rgba(15,23,42,0.2)";
-  g.lineWidth = S;
-  g.stroke();
-  g.textBaseline = "middle";
-  g.fillStyle = "#0f172a";
-  g.font = font(800, size);
-  g.fillText(title, pad, pad / 2 + rowH / 2);
-  rows.forEach((r, i) => {
-    const y = pad / 2 + rowH * (i + 1) + rowH / 2;
-    g.fillStyle = r.dot;
-    g.beginPath();
-    g.roundRect(pad, y - dot / 2, dot, dot, 2 * S);
-    g.fill();
-    g.fillStyle = "#0f172a";
-    g.font = font(700, size);
-    g.fillText(r.text, pad + dot + 6 * S, y + S * 0.6);
-    const tw = g.measureText(r.text).width;
-    g.fillStyle = "#475569";
-    g.font = font(500, size * 0.9);
-    g.fillText(r.sub, pad + dot + 12 * S + tw, y + S * 0.6);
-  });
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
-  s.userData.px = [c.width / S, c.height / S];
-  s.renderOrder = 23;
-  return s;
-}
-
 function sizeLabel(s: THREE.Sprite, viewH: number) {
   const [w, h] = s.userData.px as [number, number];
   const k = (2 * Math.tan((FOV * Math.PI) / 360)) / Math.max(200, viewH);
@@ -395,7 +347,7 @@ function disposeGroup(group: THREE.Object3D) {
   });
 }
 
-export default function Campus3D({ loads, flows, mine, myPath, pins, focus, selected, onPick, minutes, rain }: Props) {
+export default function Campus3D({ loads, flows, mine, myPath, pins, focus, selected, onPick, minutes, rain, rooms }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const core = useRef<Core | null>(null);
   const pickRef = useRef(onPick);
@@ -1068,25 +1020,40 @@ export default function Campus3D({ loads, flows, mine, myPath, pins, focus, sele
     if (!b) return;
     const group = new THREE.Group();
     const [x0, y0, x1, y1] = b.rect;
-    const rows = [];
-    for (let f = b.floors; f >= 1; f--) {
-      const fl = floors.get(`${b.id}-${f}`);
-      const lv = fl?.level ?? 0;
-      rows.push({ dot: fl ? LEVELS[lv].color : "#cbd5e1", text: `ชั้น ${f}`, sub: fl ? `${LEVELS[lv].label} · ${fl.worst}` : "ไม่มีคนเดินผ่าน" });
+    // ห้องในแต่ละชั้น: เรียงตามแนวยาวของอาคาร ฝั่งหนึ่งเว้นเป็นระเบียง
+    const long = b.axis === "x" ? x1 - x0 : y1 - y0;
+    const short = b.axis === "x" ? y1 - y0 : x1 - x0;
+    const byFloor = new Map<number, { room: string; color: string }[]>();
+    for (const r of rooms ?? []) byFloor.set(r.floor, [...(byFloor.get(r.floor) ?? []), r]);
+    for (const [f, list] of byFloor) {
+      if (f < 1 || f > b.floors) continue;
+      const n = list.length;
+      const slot = long / n;
+      list.forEach((r, i) => {
+        const along = (b.axis === "x" ? x0 : y0) + slot * (i + 0.5);
+        const across = (b.axis === "x" ? y0 : x0) + short * 0.38;
+        const px = b.axis === "x" ? along : across;
+        const pz = b.axis === "x" ? across : along;
+        const cell = box(b.axis === "x" ? slot * 0.86 : short * 0.62, FLOOR_H * 0.72, b.axis === "x" ? short * 0.62 : slot * 0.86, r.color, {
+          x: W(px),
+          y: (f - 1) * FLOOR_H + 0.45,
+          z: Z(pz),
+          shadow: false,
+        });
+        group.add(cell);
+        const tag = makeLabel({ text: r.room, size: 10, bg: "#ffffff" });
+        tag.position.set(W(px), (f - 1) * FLOOR_H + FLOOR_H * 0.95, Z(pz));
+        tag.userData.prio = 8;
+        sizeLabel(tag, c.viewH);
+        group.add(tag);
+      });
     }
-    const panel = makePanel(b.name.replace("อาคาร ", "อ."), rows);
-    // วางแผงไว้เหนือหลังคา (ไม่ล้นจอมือถือ)
-    panel.center.set(0.5, 0);
-    panel.position.set(W((x0 + x1) / 2), b.floors * FLOOR_H + 3, Z((y0 + y1) / 2));
-    panel.userData.prio = 10;
-    sizeLabel(panel, c.viewH);
-    group.add(panel);
     c.scene.add(group);
     return () => {
       c.scene.remove(group);
       disposeGroup(group);
     };
-  }, [selected, floors]);
+  }, [selected, rooms]);
 
   useEffect(() => {
     const c = core.current;
