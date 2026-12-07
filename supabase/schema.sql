@@ -337,6 +337,7 @@ create table if not exists private.push_config (
   url    text not null,
   secret text not null
 );
+alter table private.push_config enable row level security;
 -- รหัสลับสุ่มในฐานข้อมูลเอง (ไม่มีใครพิมพ์) แล้วเจ้าของเว็บคัดลอกไปใส่ Netlify ชื่อ PUSH_SECRET
 insert into private.push_config (id, url, secret)
 values (1, 'https://kanarat.netlify.app/api/push',
