@@ -1,6 +1,7 @@
 // ภาพประกอบของเว็บ สไตล์ "รูปทรง": รูปเรขาคณิตแบน สีทึบ ไม่มีเส้นขอบ ไม่มีลายมือ
 // ทุกภาพประกอบจากวงกลม ครึ่งวงกลม เสี้ยววงกลม สามเหลี่ยม และสี่เหลี่ยมมน ในจานสีเดียวกันทั้งเว็บ
 import type { CSSProperties, ReactNode } from "react";
+import { Clay } from "./clay";
 
 /** จานสีของเว็บ */
 export const C = {
@@ -212,25 +213,9 @@ export function SubjectArt({ k }: { k: SubjectKey }) {
   }
 }
 
-/** ไอคอน 3D เจนจาก Canva (public/art3d/*.png พื้นขาว ใช้ multiply ให้พื้นขาวหายบนพื้นสีอ่อน) */
-const ICONS_3D = new Set<SubjectKey>(["math", "sci", "thai", "social"]);
-
-/** ไอคอนวิชาที่วาดใน Figma (public/art/*.svg) ที่เหลือใช้รูปทรงในโค้ด */
-const FIGMA_ICONS = new Set<SubjectKey>(["math", "sci", "thai", "social", "eng", "pe", "art", "work", "lang"]);
-
-/** ภาพประจำวิชาแบบพร้อมใช้ */
+/** ภาพประจำวิชา: ไอคอนดินปั้นมันวาว (clay.tsx) ชุดเดียวกันทั้งเว็บ */
 export function SubjectIcon({ k, className }: { k: SubjectKey; className?: string }) {
-  if (ICONS_3D.has(k))
-    // eslint-disable-next-line @next/next/no-img-element -- รูปเล็ก 200px ไม่ต้องผ่าน next/image
-    return <img src={`/art3d/${k}.png`} alt="" aria-hidden className={`scale-[1.3] object-contain mix-blend-multiply ${className ?? ""}`} draggable={false} />;
-  if (FIGMA_ICONS.has(k))
-    // eslint-disable-next-line @next/next/no-img-element -- svg เล็ก ๆ ไม่ต้องผ่าน next/image
-    return <img src={`/art/${k}.svg`} alt="" aria-hidden className={`object-contain ${className ?? ""}`} draggable={false} />;
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden>
-      <SubjectArt k={k} />
-    </svg>
-  );
+  return <Clay name={k} className={className} />;
 }
 
 /* ------------------------------------------------------------------ */

@@ -4,9 +4,10 @@ import { useState, type ReactNode } from "react";
 import { pm25Level } from "@/lib/air";
 import { useAir, useForecast } from "@/lib/live";
 import type { ClassTimetable } from "@/lib/timetable";
-import AirDetail, { AIR_COLOR, peWarning } from "./AirCard";
-import { C, Card, FerryArt } from "./art";
-import FerryDetail, { FERRY_COLOR, useFerry } from "./FerryCard";
+import AirDetail, { peWarning } from "./AirCard";
+import { C, Card } from "./art";
+import { Clay } from "./clay";
+import FerryDetail, { useFerry } from "./FerryCard";
 import { Icon } from "./ink";
 import NowCard from "./NowCard";
 import WeatherDetail, { weatherSummary } from "./WeatherCard";
@@ -45,7 +46,7 @@ export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { da
           color={C.lime}
           on={open === "rain"}
           onClick={() => toggle("rain")}
-          art={<Ring pct={w ? w.topRain : 0} color={C.ink} />}
+          art={<Clay name={w && w.advice.level > 0 ? "umbrella" : "sun"} className="h-full w-full" />}
           label={w?.evening ? "ฝนพรุ่งนี้" : "ฝนวันนี้"}
           value={w ? `${w.topRain}%` : null}
           unit="โอกาสฝนตก"
@@ -58,7 +59,7 @@ export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { da
           color={C.white}
           on={open === "air"}
           onClick={() => toggle("air")}
-          art={<Gauge value={air.data?.pm25 ?? 0} color={a ? AIR_COLOR[a.key] : "#ddd"} />}
+          art={<Clay name="mask" className="h-full w-full" />}
           label="ฝุ่น PM2.5"
           value={air.data ? `${Math.round(air.data.pm25)}` : null}
           unit="ไมโครกรัม/ลบ.ม."
@@ -72,11 +73,7 @@ export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { da
           color={C.white}
           on={open === "ferry"}
           onClick={() => toggle("ferry")}
-          art={
-            <svg viewBox="0 0 100 100" className="h-full w-full">
-              <FerryArt color={f ? FERRY_COLOR[f.status] : "#fff"} />
-            </svg>
-          }
+          art={<Clay name="ferry" className="h-full w-full" />}
           label="เรือข้ามฟาก"
           value={f ? FERRY_TEXT[f.status] : "ยังไม่มีคนแจ้ง"}
           small
@@ -119,7 +116,7 @@ function Info({
   return (
     <Card color="#fff" className="!rounded-[26px]">
       <button onClick={onClick} aria-expanded={on} className="flex w-full items-center gap-3 p-3 pr-4 text-left" style={{ background: color }}>
-        <span className="h-[68px] w-[68px] shrink-0">{art}</span>
+        <span className={`flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[22px] p-1.5 ${color === C.lime ? "bg-white/70" : "bg-[#EDF2DF]"}`}>{art}</span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-xs font-bold text-black/60">
             {label}
@@ -146,41 +143,4 @@ function Info({
 
 function Empty({ children }: { children: ReactNode }) {
   return <p className="text-sm text-black/55">{children}</p>;
-}
-
-/** วงแหวนเปอร์เซ็นต์ (โอกาสฝน) */
-function Ring({ pct, color }: { pct: number; color: string }) {
-  const r = 38;
-  const len = 2 * Math.PI * r;
-  return (
-    <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
-      <circle cx="50" cy="50" r={r} fill="none" stroke="#fff" strokeWidth="16" />
-      <circle
-        cx="50"
-        cy="50"
-        r={r}
-        fill="none"
-        stroke={color}
-        strokeWidth="16"
-        strokeLinecap="round"
-        strokeDasharray={`${(len * Math.min(100, Math.max(2, pct))) / 100} ${len}`}
-        style={{ transition: "stroke-dasharray .8s ease" }}
-      />
-      <circle cx="50" cy="50" r="13" fill={C.ink} />
-    </svg>
-  );
-}
-
-/** มาตรวัดครึ่งวงกลม (ฝุ่น 0-100+) */
-function Gauge({ value, color }: { value: number; color: string }) {
-  const t = Math.min(1, value / 100);
-  const ang = Math.PI * (1 - t);
-  return (
-    <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
-      <path d="M12 64a38 38 0 0 1 76 0" fill="none" stroke={C.cream} strokeWidth="16" strokeLinecap="round" />
-      <path d="M12 64a38 38 0 0 1 76 0" fill="none" stroke={color} strokeWidth="16" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(1, t * 100)} 100`} />
-      <line x1="50" y1="64" x2={50 + 30 * Math.cos(ang)} y2={64 - 30 * Math.sin(ang)} stroke={C.ink} strokeWidth="7" strokeLinecap="round" />
-      <circle cx="50" cy="64" r="9" fill={C.ink} />
-    </svg>
-  );
 }

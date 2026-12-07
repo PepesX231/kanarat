@@ -1,7 +1,8 @@
 "use client";
 
 import { DAY_NAMES, nowInfo, periodLabel, subjectName, type ClassTimetable, type Slot } from "@/lib/timetable";
-import { C, Card, Shapes, SubjectIcon, subjectKey } from "./art";
+import { C, Card, SubjectIcon, subjectKey } from "./art";
+import { Clay } from "./clay";
 
 // ชื่อวิชาภาษาไทยตัดคำกลางคำไม่ได้ เลยย่อตัวหนังสือตามคำที่ยาวที่สุดให้พอดีบรรทัด
 const MARKS = /[ัิ-ฺ็-๎]/g;
@@ -59,15 +60,12 @@ export default function NowCard({ cls, now }: { cls: ClassTimetable; now: { dayI
 
   return (
     <Card color={C.ink} className="rise p-5 text-white">
-      {sleepy ? (
-        <Shapes variant={2} a={C.lime} className="pointer-events-none absolute -right-2 -top-2 w-36" />
-      ) : (
-        <span className="pointer-events-none absolute right-4 top-4 flex h-[84px] w-[84px] items-center justify-center rounded-[26px] bg-white">
-          <SubjectIcon k={k} className="h-14 w-14" />
-        </span>
-      )}
+      {/* ไอคอนใหญ่ ล้นขอบขวา ให้เห็นแค่ครึ่ง */}
+      <div className="float pointer-events-none absolute -right-12 -top-3 h-44 w-44 -rotate-[10deg] drop-shadow-[0_10px_24px_rgba(181,212,91,.25)]">
+        {sleepy ? <Clay name="moon" className="h-full w-full" /> : <SubjectIcon k={k} className="h-full w-full" />}
+      </div>
 
-      <div className="relative flex flex-wrap gap-1.5 pr-24">
+      <div className="relative flex flex-wrap gap-1.5 pr-[34%]">
         {pills.map((p, i) => (
           <span key={p} className={`inline-flex h-8 items-center rounded-full px-3.5 text-sm font-semibold ${i === 0 ? "bg-[#B5D45B] text-[#141414]" : "bg-white/12"}`}>
             {p}
@@ -75,7 +73,7 @@ export default function NowCard({ cls, now }: { cls: ClassTimetable; now: { dayI
         ))}
       </div>
 
-      <h1 className="relative mt-4 pr-20 font-hand font-bold leading-[1.08]" style={{ fontSize: titleSize(title) }}>
+      <h1 className="relative mt-4 pr-[30%] font-hand font-bold leading-[1.08]" style={{ fontSize: titleSize(title) }}>
         {title}
       </h1>
       {sub && <p className="relative mt-1 text-base font-semibold text-white/70">{sub}</p>}

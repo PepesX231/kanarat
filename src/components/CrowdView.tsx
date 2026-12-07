@@ -71,6 +71,7 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
   const mine = useMemo(() => (moment && cls ? moment.flows.filter((f) => f.classId === cls.id) : []), [moment, cls]);
   const others = useMemo(() => (moment ? moment.flows.filter((f) => f.classId !== cls?.id) : []), [moment, cls]);
   const walking = moment?.flows.reduce((s, f) => s + f.people, 0) ?? 0;
+  const peak = useMemo(() => Math.max(1, ...moments.map((m) => m.flows.reduce((s, f) => s + f.people, 0))), [moments]);
   const pins = useMemo<Pin[]>(
     () => hot.slice(0, 3).map((h, i) => ({ a: h.edge.a, b: h.edge.b, n: i + 1, text: shortName(h), color: LEVELS[h.level].color })),
     [hot],
@@ -90,6 +91,13 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
     }, 2600);
     return () => clearInterval(id);
   }, [playing, moments.length]);
+
+  const pickAt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = Math.floor(((e.clientX - r.left) / r.width) * moments.length);
+    setPlaying(false);
+    setPicked(Math.max(0, Math.min(moments.length - 1, i)));
+  };
 
   // ---- ฝนช่วงนั้น (พยากรณ์มีแค่ 3 วัน)
   const [weather, setWeather] = useState<{ f: Forecast; today: string } | null>(null);
@@ -168,52 +176,70 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
           setPlaying(false);
         }}
       />
-      {/* เลือกเวลา: ลากแถบ (ไม่มีแถวเลื่อนข้าง) */}
-      <div className="flex items-center gap-3 rounded-[26px] bg-white p-3 pr-4">
-        <button
-          onClick={() => {
-            if (!playing && idx >= moments.length - 1) setPicked(0);
-            setPlaying(!playing);
+      {/* เลือกเวลา: กราฟแท่งคนเดินแต่ละช่วง แตะหรือลากนิ้วบนกราฟ */}
+      <div className="rounded-[28px] bg-[#141414] p-4 text-white">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              if (!playing && idx >= moments.length - 1) setPicked(0);
+              setPlaying(!playing);
+            }}
+            aria-label={playing ? "หยุดเล่นทั้งวัน" : "เล่นทั้งวัน"}
+            className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#B5D45B] text-[#141414]"
+          >
+            <Icon name={playing ? "pause" : "play"} size={20} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <b className="block font-hand text-[2rem] font-bold leading-none text-[#B5D45B] tabular-nums">{moment?.time}</b>
+            <span className="block truncate text-sm font-semibold text-white/60">{moment?.label}</span>
+          </div>
+          <div className="shrink-0 text-right">
+            <b className="block text-xl leading-none tabular-nums">{walking.toLocaleString("th-TH")}</b>
+            <span className="text-[11px] text-white/50">คนกำลังเดิน</span>
+          </div>
+        </div>
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label="เลือกเวลา"
+          aria-valuemin={0}
+          aria-valuemax={moments.length - 1}
+          aria-valuenow={idx}
+          aria-valuetext={moment ? `${moment.time} ${moment.label}` : undefined}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              setPlaying(false);
+              setPicked(Math.max(0, Math.min(moments.length - 1, idx + (e.key === "ArrowRight" ? 1 : -1))));
+            }
           }}
-          aria-label={playing ? "หยุดเล่นทั้งวัน" : "เล่นทั้งวัน"}
-          className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#141414] text-white"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pickAt(e);
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) pickAt(e);
+          }}
+          className="mt-4 flex h-20 cursor-pointer touch-pan-y select-none items-end gap-1 outline-none"
         >
-          <Icon name={playing ? "pause" : "play"} size={20} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2">
-            <b className="font-hand font-bold text-2xl leading-none tabular-nums">{moment?.time}</b>
-            <span className="truncate text-sm font-semibold text-black/60">{moment?.label}</span>
-          </div>
-          <div className="relative mt-1 h-11">
-            <div className="absolute inset-x-[15px] top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#E2E9CF]">
-              <div className="h-full rounded-full bg-[#B5D45B] transition-[width]" style={{ width: `${(idx / Math.max(1, moments.length - 1)) * 100}%` }} />
-            </div>
-            <div className="absolute inset-x-[15px] top-1/2 flex -translate-y-1/2 justify-between" aria-hidden>
-              {moments.map((m, i) => (
-                <i key={m.key} className={`h-2 w-2 rounded-full ${i <= idx ? "bg-[#141414]" : "bg-black/20"}`} />
-              ))}
-            </div>
-            <span
-              className="pointer-events-none absolute top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-white bg-[#141414] transition-[left]"
-              style={{ left: `calc(15px + (100% - 30px) * ${idx / Math.max(1, moments.length - 1)})` }}
-              aria-hidden
-            />
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, moments.length - 1)}
-              step={1}
-              value={idx}
-              onChange={(e) => {
-                setPicked(Number(e.target.value));
-                setPlaying(false);
-              }}
-              aria-label="เลือกเวลา"
-              aria-valuetext={moment ? `${moment.time} ${moment.label}` : undefined}
-              className="scrub absolute inset-0"
-            />
-          </div>
+          {moments.map((m, i) => {
+            const people = m.flows.reduce((s, f) => s + f.people, 0);
+            const on = i === idx;
+            return (
+              <div key={m.key} className="relative flex h-full flex-1 flex-col justify-end">
+                <i
+                  className={`block rounded-[6px] transition-all duration-300 ${on ? "bg-[#B5D45B]" : i < idx ? "bg-white/45" : "bg-white/15"}`}
+                  style={{ height: `${Math.max(10, (people / peak) * 100)}%` }}
+                />
+                {on && <i className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#B5D45B]" />}
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-2 flex justify-between text-[11px] font-semibold tabular-nums text-white/45">
+          <span>{moments[0]?.time}</span>
+          <span>{moments[Math.floor(moments.length / 2)]?.time}</span>
+          <span>{moments[moments.length - 1]?.time}</span>
         </div>
       </div>
 
@@ -253,10 +279,6 @@ export default function CrowdView({ cls, now }: { cls: ClassTimetable | null; no
             </span>
           ))}
         </div>
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-black/55">
-          <Icon name="people" size={14} />
-          เดินอยู่ราว {walking.toLocaleString("th-TH")} คน
-        </p>
       </div>
 
       {selBuilding && (
