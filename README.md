@@ -48,6 +48,12 @@ npm run dev
 
 ## เอาขึ้นเว็บจริง
 
+**ตอนนี้ขึ้นแล้วที่ https://kanarat-today.netlify.app** (Netlify ฟรี ตั้งค่า build ไว้ใน `netlify.toml`) ป้าย "Powered by Netlify" มุมขวาล่างปิดไม่ได้ในแพ็กฟรี เว็บเลยยกแถบเมนูขึ้นให้พ้นเอง (`--dock` ใน `globals.css`)
+
+ให้เว็บอัปเดตเองทุกครั้งที่ push (รวมตอนบอทอัปเดตตาราง): Netlify → kanarat-today → Project configuration → Build & deploy → Link repository → เลือก GitHub `kanarat` branch `main`
+
+หรือจะใช้ Vercel แทนก็ได้:
+
 1. **GitHub:** สร้าง repo แล้ว push โปรเจกต์นี้ขึ้นไป ไปที่ Settings → Actions → General แล้วตั้ง Workflow permissions เป็น "Read and write" เพื่อให้บอท commit ตารางใหม่ได้
 2. **Vercel:** import repo จาก GitHub แล้วกด Deploy (ฟรี)
 3. **(ถ้าจะเปิดแจ้งเรือ) Supabase + Google login:**
