@@ -66,3 +66,11 @@ button {
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* ที่ว่างด้านล่างจอ: Netlify ฟรีจะมีป้าย "Powered by Netlify" มุมขวาล่างที่ปิดไม่ได้ เลยยกแถบเมนูขึ้นให้พ้น */
+:root {
+  --dock: 0px;
+}
+html[data-badge] {
+  --dock: 52px;
+}

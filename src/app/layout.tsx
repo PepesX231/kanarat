@@ -15,7 +15,9 @@ const hand = Itim({
   weight: "400",
 });
 
-const site = process.env.NEXT_PUBLIC_SITE_URL;
+// ที่อยู่เว็บจริง ใช้ทำลิงก์รูปตอนแชร์: ตั้งเองได้ ไม่งั้นใช้ค่าที่ Netlify/Vercel ใส่ให้ตอน build
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = process.env.NEXT_PUBLIC_SITE_URL || process.env.URL || (vercel ? "https://" + vercel : undefined);
 const desc =
   "ตารางเรียนทุกห้อง ฝน ฝุ่น เรือข้ามฟาก แผนที่ 3D แชท เพลงฟรี และบทเรียน ม.1–6 (โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน)";
 
@@ -43,7 +45,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${body.variable} ${hand.variable} h-full antialiased`}>
+    <html lang="th" data-badge={process.env.NETLIFY ? "" : undefined} className={`${body.variable} ${hand.variable} h-full antialiased`}>
       <body className="min-h-full bg-[#fff8ec] text-black">
         <InkDefs />
         {children}

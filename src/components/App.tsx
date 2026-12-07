@@ -74,7 +74,7 @@ export default function App() {
     );
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-[calc(7rem+var(--dock))]">
       <Backdrop />
       <header className="flex items-center justify-between px-5 pb-2 pt-4">
         <p className="font-hand text-xl">คณะราษฎร์วันนี้</p>
@@ -120,7 +120,7 @@ export default function App() {
         </footer>
       )}
 
-      <nav className="fixed inset-x-0 bottom-3 z-20 mx-auto flex w-[calc(100%-1.5rem)] max-w-[26rem] justify-between rounded-full bg-black px-2 py-1.5 text-white">
+      <nav className="fixed inset-x-0 bottom-[calc(0.75rem+var(--dock))] z-20 mx-auto flex w-[calc(100%-1.5rem)] max-w-[26rem] justify-between rounded-full bg-black px-2 py-1.5 text-white">
         {TABS.map(([key, icon, label]) => {
           const on = tab === key;
           return (

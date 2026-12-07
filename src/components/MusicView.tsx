@@ -99,7 +99,7 @@ export default function MusicView() {
       >
         <nav
           aria-label="แนวเพลง"
-          className="absolute bottom-6 right-3 flex -rotate-[8deg] flex-col items-end"
+          className="absolute bottom-[calc(1.5rem+var(--dock))] right-3 flex -rotate-[8deg] flex-col items-end"
         >
           {CATEGORIES.map((c, i) => {
             const on = c.id === cat;
