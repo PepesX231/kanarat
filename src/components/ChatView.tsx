@@ -6,7 +6,7 @@ import { isSchoolEmail, SCHOOL_DOMAIN, type ChatMessage, type ChatRoom } from "@
 import { theme, type Profile } from "@/lib/profile";
 import { Icon } from "./ink";
 import { OPEN_INSTALL } from "./InstallApp";
-import { disablePush, enablePush, pushState, refreshPush, type PushState } from "@/lib/push";
+import { disablePush, enablePush, PUSH_CHANGED, pushState, refreshPush, type PushState } from "@/lib/push";
 import { Clay, type ClayName } from "./clay";
 import { Avatar, PROFILE_CHANGED, ProfileCard, ProfileEditor, Sheet, useProfiles } from "./Profile";
 
@@ -241,7 +241,10 @@ function Bell() {
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState<PushState | null>(null);
   useEffect(() => {
-    pushState().then(setSt).catch(() => setSt("unsupported"));
+    const read = () => pushState().then(setSt).catch(() => setSt("unsupported"));
+    read();
+    window.addEventListener(PUSH_CHANGED, read);
+    return () => window.removeEventListener(PUSH_CHANGED, read);
   }, []);
   if (!st || st === "unsupported") return null;
   const on = st === "on";

@@ -3,6 +3,8 @@
 import { getBackend } from "./backend";
 import { VAPID_PUBLIC_KEY } from "./push-public";
 
+export const PUSH_CHANGED = "kanarat:push";
+
 export type PushState = "unsupported" | "needs-install" | "denied" | "off" | "on";
 
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

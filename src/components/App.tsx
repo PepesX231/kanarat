@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { bangkokNow, findClass } from "@/lib/timetable";
 import ChatView, { useMe } from "./ChatView";
 import MeView from "./MeView";
+import PushPrompt from "./PushPrompt";
 import { Avatar } from "./Profile";
 import ClassPicker from "./ClassPicker";
 import CrowdView from "./CrowdView";
@@ -122,6 +123,8 @@ export default function App() {
         )}
       </main>
 
+
+      <PushPrompt />
 
       <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md rounded-t-[28px] bg-[#141414] px-2 pt-2 pb-[calc(0.5rem+var(--dock)+env(safe-area-inset-bottom))] text-white">
         <div className="flex justify-between">
