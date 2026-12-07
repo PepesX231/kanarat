@@ -88,13 +88,15 @@ create table if not exists public.chat_reports (
   primary key (message_id, user_id)
 );
 
--- ห้องเริ่มต้น
+-- ห้องของโรงเรียนมีแค่ 2 ห้อง: แชทรวม กับ ของหาย
+-- (ฐานเก่ามี 4 ห้อง: เปลี่ยนชื่อ 2 ห้องแรก แล้วลบ 2 ห้องที่เลิกใช้)
+update public.chat_rooms set name = 'แชทรวม', topic = null where kind = 'school' and name = 'ห้องรวมทั้งโรงเรียน';
+update public.chat_rooms set name = 'ของหาย', topic = null where kind = 'school' and name = 'ของหาย-เจอของ';
+delete from public.chat_rooms where kind = 'school' and name in ('ถามการบ้าน / ติวกัน', 'เรือ / การเดินทาง');
 insert into public.chat_rooms (name, topic, kind)
 select * from (values
-  ('ห้องรวมทั้งโรงเรียน', 'คุยกันได้ทุกคน สุภาพ ๆ นะ', 'school'),
-  ('ถามการบ้าน / ติวกัน', 'ไม่เข้าใจตรงไหนถามได้', 'school'),
-  ('ของหาย-เจอของ', 'ลืมอะไรไว้ หรือเก็บของได้ บอกตรงนี้', 'school'),
-  ('เรือ / การเดินทาง', 'เรือ รถ ฝน น้ำขึ้น', 'school')
+  ('แชทรวม', null::text, 'school'),
+  ('ของหาย', null::text, 'school')
 ) as v(name, topic, kind)
 where not exists (select 1 from public.chat_rooms where kind = 'school');
 
@@ -124,6 +126,7 @@ create or replace function public.chat_set_author()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   new.author_name := coalesce(
+    (select nullif(btrim(name), '') from public.profiles where id = auth.uid()),
     (select coalesce(raw_user_meta_data ->> 'full_name', raw_user_meta_data ->> 'name', split_part(email, '@', 1))
      from auth.users where id = auth.uid()), 'นักเรียน');
   new.user_id := auth.uid();
@@ -249,3 +252,72 @@ revoke execute on function public.create_room(text, text, boolean), public.join_
 do $$ begin
   alter publication supabase_realtime add table public.chat_messages;
 exception when duplicate_object then null; end $$;
+-- =====================================================================
+-- โปรไฟล์ (แบบ Discord): ชื่อเล่น, สถานะ, แนะนำตัว, รูป, ธีม, กรอบ
+-- ค่าตกแต่งเป็น "ชื่อชุดสำเร็จรูป" เท่านั้น เว็บแปลงเป็นสีเอง (ใส่ CSS/ลิงก์แปลก ๆ ไม่ได้)
+-- เห็นโปรไฟล์กันได้เฉพาะอีเมลโรงเรียน แก้ได้แค่ของตัวเอง
+-- =====================================================================
+create table if not exists public.profiles (
+  id         uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  name       text check (char_length(btrim(name)) between 1 and 24),
+  status     text check (char_length(status) <= 40),
+  bio        text check (char_length(bio) <= 160),
+  avatar     text not null default 'photo' check (avatar ~ '^[a-z]{2,12}$'),
+  photo      text check (photo is null or photo ~ '^https://lh[0-9]\.googleusercontent\.com/[A-Za-z0-9_\-/=.]+$'),
+  theme      text not null default 'lime' check (theme ~ '^[a-z]{2,12}$'),
+  frame      text not null default 'ring' check (frame ~ '^[a-z]{2,12}$'),
+  cls        text check (cls is null or cls ~ '^[1-6]/[0-9]{1,2}$'),
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.profile_stamp()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  new.id := auth.uid();
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists profile_stamp on public.profiles;
+create trigger profile_stamp before insert or update on public.profiles
+  for each row execute function public.profile_stamp();
+
+alter table public.profiles enable row level security;
+drop policy if exists profiles_select on public.profiles;
+create policy profiles_select on public.profiles for select to authenticated using (public.is_school_user());
+drop policy if exists profiles_insert on public.profiles;
+create policy profiles_insert on public.profiles for insert to authenticated
+  with check (public.is_school_user() and id = auth.uid());
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_update on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant insert (name, status, bio, avatar, photo, theme, frame, cls) on public.profiles to authenticated;
+grant update (name, status, bio, avatar, photo, theme, frame, cls) on public.profiles to authenticated;
+
+-- =====================================================================
+-- แจ้งปัญหา / ไอเดีย ถึงคนทำเว็บ (ไม่ต้องล็อกอินก็ส่งได้ · อ่านได้ใน Dashboard เท่านั้น)
+-- =====================================================================
+create table if not exists public.feedback (
+  id         bigint generated always as identity primary key,
+  kind       text not null check (kind in ('bug', 'idea', 'other')),
+  body       text not null check (char_length(btrim(body)) between 3 and 500),
+  contact    text check (char_length(contact) <= 80),
+  user_id    uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- กันสแปม: ทั้งเว็บรับได้ไม่เกิน 20 ข้อความต่อนาที
+create or replace function public.feedback_recent()
+returns integer language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.feedback where created_at > now() - interval '1 minute'
+$$;
+
+alter table public.feedback enable row level security;
+drop policy if exists feedback_insert on public.feedback;
+create policy feedback_insert on public.feedback for insert to anon, authenticated
+  with check (public.feedback_recent() < 20 and (user_id is null or user_id = auth.uid()));
+
+revoke all on public.feedback from anon, authenticated;
+grant insert (kind, body, contact) on public.feedback to anon, authenticated;

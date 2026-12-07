@@ -60,8 +60,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- ห้อง
 const rooms = await as("a", "select id, name, kind from chat_rooms order by name");
-await ok("เห็นห้องโรงเรียน 4 ห้อง", () => rooms.length === 4);
-const main = rooms.find((r) => r.name === "ห้องรวมทั้งโรงเรียน").id;
+await ok("เห็นห้องโรงเรียน 2 ห้อง", () => rooms.length === 2);
+const main = rooms.find((r) => r.name === "แชทรวม").id;
 await ok("คนนอกโรงเรียนไม่เห็นห้อง", async () => (await as("x", "select id from chat_rooms")).length === 0);
 await ok("anon ไม่เห็นห้อง", async () => { try { return (await as(null, "select id from chat_rooms")).length === 0; } catch { return true; } });
 
@@ -136,6 +136,31 @@ await ok("นักเรียนแจ้งเรือได้", () => as("
 await denied("แจ้งเรือซ้ำใน 5 นาทีไม่ได้", () => as("a", "insert into ferry_reports (status) values ('normal')"));
 await denied("คนนอกแจ้งเรือไม่ได้", () => as("x", "insert into ferry_reports (status) values ('normal')"));
 await denied("ดูว่าใครแจ้งเรือไม่ได้", () => as("b", "select created_by from ferry_reports"));
+
+// ---- โปรไฟล์
+await ok("a สร้างโปรไฟล์", () => as("a", "insert into profiles (name, status, theme, frame, avatar) values ('ชายเท่','เหนื่อย','night','glow','trophy')"));
+await ok("b เห็นโปรไฟล์ a", async () => (await as("b", "select name from profiles where id=$1", [U.a[0]]))[0]?.name === "ชายเท่");
+await ok("คนนอกโรงเรียนไม่เห็นโปรไฟล์", async () => (await as("x", "select id from profiles")).length === 0);
+await denied("anon อ่านโปรไฟล์ไม่ได้", () => as(null, "select id from profiles"));
+await ok("b แก้โปรไฟล์ a ไม่ได้ (0 แถว)", async () => { await as("b", "update profiles set name='โดนแฮก' where id=$1", [U.a[0]]); return (await as("a", "select name from profiles"))[0].name === "ชายเท่"; });
+await denied("สร้างโปรไฟล์ในชื่อคนอื่น (ใส่ id) ไม่ได้", () => as("b", "insert into profiles (id, name) values ($1,'ปลอม')", [U.c[0]]));
+await denied("ธีมแปลก ๆ (CSS) ไม่ได้", () => as("c", "insert into profiles (theme) values ('red;}')"));
+await denied("รูปจากเว็บอื่นไม่ได้", () => as("c", "insert into profiles (photo) values ('https://evil.example/x.png')"));
+await denied("คนนอกโรงเรียนสร้างโปรไฟล์ไม่ได้", () => as("x", "insert into profiles (name) values ('x')"));
+await ok("a แก้โปรไฟล์ตัวเองได้", async () => { await as("a", "update profiles set bio='สวัสดี' where id=$1", [U.a[0]]); return (await as("a", "select bio from profiles"))[0].bio === "สวัสดี"; });
+await sleep(2100);
+await ok("ข้อความใช้ชื่อเล่นจากโปรไฟล์", async () => { await as("a", "insert into chat_messages (room_id, body) values ($1,'ชื่อใหม่')", [main]); return (await as("b", "select author_name from chat_messages where body='ชื่อใหม่'"))[0].author_name === "ชายเท่"; });
+
+// ---- แจ้งปัญหา
+await ok("anon แจ้งปัญหาได้", () => as(null, "insert into feedback (kind, body) values ('bug','กดแล้วค้าง')"));
+await denied("anon อ่านแจ้งปัญหาไม่ได้", () => as(null, "select * from feedback"));
+await denied("นักเรียนอ่านแจ้งปัญหาไม่ได้", () => as("a", "select * from feedback"));
+await denied("ข้อความสั้นเกินไม่ได้", () => as(null, "insert into feedback (kind, body) values ('bug','x')"));
+
+// ---- ย้ายจากฐานเก่า (4 ห้อง) ต้องเหลือ 2
+await db.exec("insert into chat_rooms (name, kind) values ('เรือ / การเดินทาง', 'school')");
+await db.exec(schema);
+await ok("รันซ้ำแล้วห้องเก่าหาย เหลือ 2 ห้อง", async () => (await db.query("select name from chat_rooms where kind='school'")).rows.length === 2);
 
 await ok("chat_messages อยู่ใน realtime", async () => (await db.query("select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='chat_messages'")).rows.length === 1);
 
