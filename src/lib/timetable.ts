@@ -174,6 +174,41 @@ export function periodIndexAt(minutes: number): number {
   });
 }
 
+let known: string[] | null = null;
+/** เลขห้อง 3 หลักทั้งหมดที่มีจริง (ห้องประจำ + ห้องที่ใช้สอน ≥ 3 คาบต่อสัปดาห์ ตัดเลขที่ OCR อ่านพลาด) */
+export function knownRooms(): string[] {
+  if (known) return known;
+  const uses = new Map<string, number>();
+  const set = new Set<string>();
+  for (const c of TIMETABLE.classes) {
+    if (c.homeroom && /^\d{3}$/.test(c.homeroom)) set.add(c.homeroom);
+    for (const d of c.days)
+      for (const s of d.slots) if (s?.type === "class" && s.room && /^\d{3}$/.test(s.room)) uses.set(s.room, (uses.get(s.room) ?? 0) + 1);
+  }
+  for (const [r, n] of uses) if (n >= 3) set.add(r);
+  known = [...set].sort();
+  return known;
+}
+
+export type RoomUse = { classes: string[]; subject: string; teacher: string | null; kind: "class" | "homeroom" };
+
+/** ตอนนั้นแต่ละห้องมีใครอยู่ เรียนอะไร */
+export function roomUses(dayIndex: number, periodIndex: number): Map<string, RoomUse> {
+  const out = new Map<string, RoomUse>();
+  if (periodIndex < 0) return out;
+  for (const c of TIMETABLE.classes) {
+    const s = c.days[dayIndex]?.slots[periodIndex];
+    if (s?.type === "class" && s.room) {
+      const u = out.get(s.room);
+      if (u) u.classes.push(c.id);
+      else out.set(s.room, { classes: [c.id], subject: subjectName(s), teacher: s.teacher, kind: "class" });
+    } else if (s && c.homeroom && !out.has(c.homeroom)) {
+      out.set(c.homeroom, { classes: [c.id], subject: subjectName(s), teacher: null, kind: "homeroom" });
+    }
+  }
+  return out;
+}
+
 /** ห้องเรียน (เลข 3 หลัก) ที่ไม่มีใครใช้ในคาบนั้น */
 export function freeRooms(dayIndex: number, periodIndex: number): { building: string; rooms: string[] }[] {
   const uses = new Map<string, number>();

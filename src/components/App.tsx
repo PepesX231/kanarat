@@ -7,7 +7,7 @@ import ClassPicker from "./ClassPicker";
 import CrowdView from "./CrowdView";
 import FindView from "./FindView";
 import { Icon, type IconName } from "./ink";
-import MusicView, { useLofi } from "./MusicView";
+import MusicView, { usePlayer } from "./MusicView";
 import TodayView from "./TodayView";
 import WaterScene from "./WaterScene";
 
@@ -31,7 +31,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("me");
   // เวลาจริงอ่านหลังเปิดหน้าเท่านั้น (ตอน build ไม่มี "ตอนนี้")
   const [now, setNow] = useState({ dayIndex: 0, minutes: 0 });
-  const music = useLofi();
+  const music = usePlayer();
   const splashSeen = useRef<boolean | null>(null);
 
   useEffect(() => {

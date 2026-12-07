@@ -10,7 +10,18 @@ type Mote = { x: number; y: number; r: number; v: number };
  * ฉากใต้น้ำ: แสงลอดผิวน้ำ ฟองอากาศลอยขึ้น ตะกอนลอยช้า ๆ และนักเรียนใส่หูฟังลอยอยู่กลางน้ำ
  * level() คืนความดังเพลง 0–1 เพื่อให้ฟองและตัวละครขยับตามเพลง
  */
-export default function WaterScene({ level, children, className = "" }: { level?: () => number; children?: ReactNode; className?: string }) {
+export default function WaterScene({
+  level,
+  children,
+  className = "",
+  side = false,
+}: {
+  level?: () => number;
+  children?: ReactNode;
+  className?: string;
+  /** วางตัวละครชิดซ้าย (หน้าเพลง มีเมนูอยู่ฝั่งขวาแบบหน้าเมนูเกม) */
+  side?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const body = useRef<HTMLDivElement>(null);
 
@@ -89,7 +100,7 @@ export default function WaterScene({ level, children, className = "" }: { level?
 
       // ฟองอากาศ: เกิดจากหัวตัวละคร ยิ่งเพลงดังยิ่งเยอะ
       if (Math.random() < 0.04 + smooth * 0.5) {
-        bubbles.push({ x: w * (0.46 + Math.random() * 0.12), y: h * 0.42, r: 2 + Math.random() * (5 + smooth * 10), v: 30 + Math.random() * 40, ph: Math.random() * 6 });
+        bubbles.push({ x: w * ((side ? 0.16 : 0.46) + Math.random() * 0.12), y: h * (side ? 0.22 : 0.36), r: 2 + Math.random() * (5 + smooth * 10), v: 30 + Math.random() * 40, ph: Math.random() * 6 });
       }
       if (Math.random() < 0.02) bubbles.push({ x: Math.random() * w, y: h + 10, r: 1.5 + Math.random() * 4, v: 25 + Math.random() * 30, ph: Math.random() * 6 });
       g.strokeStyle = "rgba(255,255,255,0.9)";
@@ -119,19 +130,21 @@ export default function WaterScene({ level, children, className = "" }: { level?
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [level]);
+  }, [level, side]);
 
   return (
     <div className={`relative isolate overflow-hidden bg-deep ${className}`} style={{ backgroundImage: "linear-gradient(#1238c9, #0a2a8f 45%, #051763)" }}>
       <canvas ref={canvas} className="absolute inset-0 -z-10 h-full w-full" aria-hidden />
-      {/* สี่เหลี่ยมคอรัลจมน้ำอยู่ข้างหลัง + ตัวละครลอย */}
-      <div className="pointer-events-none absolute left-1/2 top-[14%] w-[62%] max-w-72 -translate-x-1/2">
-        <div className="drift">
-          <svg viewBox="0 0 100 100" className="absolute left-[8%] top-[6%] -z-10 w-[84%] -rotate-6 opacity-95" aria-hidden>
-            <rect x="4" y="4" width="92" height="92" fill={CORAL} filter="url(#rough)" />
-          </svg>
-          <div ref={body} className="origin-bottom">
-            <Doodle hair="float" phones mouth="o" />
+      {/* ตัวละครจมลงช้า ๆ ลอยค้างกลางน้ำ (สูงตามกล่อง ไม่ไปทับข้อความ) */}
+      <div className={`pointer-events-none absolute aspect-[200/230] ${side ? "-left-[6%] top-[7%] h-[50%]" : "left-1/2 top-[10%] h-[50%] -translate-x-1/2"}`}>
+        <div className="sink h-full">
+          <div className="drift relative h-full">
+            <svg viewBox="0 0 100 100" className="absolute left-[8%] top-[6%] -z-10 w-[84%] -rotate-6 opacity-95" aria-hidden>
+              <rect x="4" y="4" width="92" height="92" fill={CORAL} filter="url(#rough)" />
+            </svg>
+            <div ref={body} className="h-full origin-bottom">
+              <Doodle hair="float" phones mouth="o" className="h-full w-full" />
+            </div>
           </div>
         </div>
       </div>
