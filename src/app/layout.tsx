@@ -15,14 +15,28 @@ const hand = Itim({
   weight: "400",
 });
 
+const site = process.env.NEXT_PUBLIC_SITE_URL;
+const desc =
+  "ตารางเรียนทุกห้อง ฝน ฝุ่น เรือข้ามฟาก แผนที่ 3D แชท เพลงฟรี และบทเรียน ม.1–6 (โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน)";
+
 export const metadata: Metadata = {
+  ...(site ? { metadataBase: new URL(site) } : {}),
   title: "คณะราษฎร์วันนี้",
-  description:
-    "ตารางเรียนทุกห้อง ฝน ฝุ่น เรือข้ามฟาก แผนที่ 3D คนแน่น แชท และเพลงฟรีไม่มีโฆษณา (โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน)",
+  applicationName: "คณะราษฎร์วันนี้",
+  appleWebApp: { capable: true, title: "คณะราษฎร์", statusBarStyle: "default" },
+  openGraph: {
+    type: "website",
+    locale: "th_TH",
+    title: "คณะราษฎร์วันนี้",
+    description: desc,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "คณะราษฎร์วันนี้ เว็บของนักเรียน" }],
+  },
+  twitter: { card: "summary_large_image", title: "คณะราษฎร์วันนี้", description: desc, images: ["/og.png"] },
+  description: desc,
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#fff8ec",
   width: "device-width",
   initialScale: 1,
 };
@@ -30,7 +44,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" className={`${body.variable} ${hand.variable} h-full antialiased`}>
-      <body className="min-h-full bg-white text-black">
+      <body className="min-h-full bg-[#fff8ec] text-black">
         <InkDefs />
         {children}
       </body>

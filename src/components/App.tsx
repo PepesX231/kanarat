@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
 import { Backdrop } from "./art";
@@ -111,7 +112,9 @@ export default function App() {
 
       {tab !== "chat" && (
         <footer className="mt-10 px-6 text-center text-[11px] leading-relaxed text-black/40">
-          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน
+          โปรเจกต์ของนักเรียน ไม่ใช่เว็บทางการของโรงเรียน ·{" "}
+          <Link href="/privacy" className="underline">ความเป็นส่วนตัว</Link> ·{" "}
+          <Link href="/poster" className="underline">โปสเตอร์ QR</Link>
           <br />
           ตารางเช็กล่าสุด {new Date(updated).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}
         </footer>
