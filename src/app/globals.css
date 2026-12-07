@@ -16,6 +16,7 @@
 
 body {
   font-family: var(--font-sans);
+  background: #fff8ec;
 }
 
 /* ปุ่มกดบนมือถือ: ไม่มีกรอบสีฟ้าตอนแตะ */

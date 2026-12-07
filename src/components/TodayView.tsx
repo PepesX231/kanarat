@@ -5,15 +5,24 @@ import { pm25Level } from "@/lib/air";
 import { useAir, useForecast } from "@/lib/live";
 import type { ClassTimetable } from "@/lib/timetable";
 import AirDetail, { AIR_COLOR, peWarning } from "./AirCard";
-import FerryDetail, { FERRY_COLOR, FERRY_SHORT, useFerry } from "./FerryCard";
-import { Icon, type IconName } from "./ink";
+import { Card, FerryArt, Mascot } from "./art";
+import FerryDetail, { FERRY_COLOR, useFerry } from "./FerryCard";
+import { Icon } from "./ink";
 import NowCard from "./NowCard";
 import WeatherDetail, { weatherSummary } from "./WeatherCard";
 import WeekView from "./WeekView";
 
 type Panel = "rain" | "air" | "ferry";
 
-/** หน้า "วันนี้": โปสเตอร์คาบตอนนี้ + ไอคอน 3 ช่อง (ฝน ฝุ่น เรือ) แตะดูรายละเอียด + ตารางทั้งวัน */
+const RAIN_TEXT = ["ไม่ต้องพกร่ม", "พกร่มพับไว้ในกระเป๋า", "ฝนมาแน่ พกร่มไปด้วย"];
+const FERRY_TEXT = {
+  normal: "เรือมาปกติ",
+  queue: "คิวยาว เผื่อเวลา",
+  stopped: "เรือไม่มา หาทางอื่น",
+  flood: "น้ำขึ้น ระวังท่าเรือ",
+};
+
+/** หน้า "วันนี้": การ์ดคาบตอนนี้ + การ์ดฝน ฝุ่น เรือ (เขียนเป็นประโยคชัด ๆ แตะดูรายละเอียด) + ตารางทั้งวัน */
 export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { dayIndex: number; minutes: number } }) {
   const fc = useForecast();
   const air = useAir();
@@ -25,94 +34,113 @@ export default function TodayView({ cls, now }: { cls: ClassTimetable; now: { da
   const pe = air.data ? peWarning(air.data, cls, now) : [];
   const f = ferry.summary;
   const toggle = (p: Panel) => setOpen((o) => (o === p ? null : p));
+  const dirty = a && a.key !== "blue" && a.key !== "green";
 
   return (
     <div className="flex flex-col gap-5">
       <NowCard cls={cls} now={now} />
 
-      <div className="grid grid-cols-3 gap-2.5">
-        <Tile
-          icon="umbrella"
+      <div className="flex flex-col gap-3">
+        <Info
+          color="#BFE0FF"
           on={open === "rain"}
           onClick={() => toggle("rain")}
-          value={w ? `${w.topRain}%` : fc.failed ? "–" : null}
-          label={w ? (w.advice.level === 2 ? "พกร่ม" : w.advice.level === 1 ? "ร่มพับ" : "ไม่ต้องพก") : "ฝน"}
-          dot={w && w.advice.level === 2 ? "#000" : undefined}
-        />
-        <Tile
-          icon="mask"
+          art={<Mascot pose="hold" gear={w && w.advice.level > 0 ? ["umbrella"] : []} mood={w && w.advice.level > 0 ? "o" : "smile"} />}
+          label={w?.evening ? "ฝนพรุ่งนี้" : "ฝนวันนี้"}
+          value={w ? `${w.topRain}%` : null}
+          unit="โอกาสฝนตก"
+          text={w ? RAIN_TEXT[w.advice.level] : fc.failed ? "โหลดพยากรณ์ไม่ได้" : null}
+        >
+          {w ? <WeatherDetail s={w} /> : <Empty>โหลดพยากรณ์ไม่ได้</Empty>}
+        </Info>
+
+        <Info
+          color={a ? `${AIR_COLOR[a.key]}55` : "#eee"}
           on={open === "air"}
           onClick={() => toggle("air")}
-          value={air.data ? `${Math.round(air.data.pm25)}` : air.failed ? "–" : null}
-          label={a ? (a.label.length > 8 ? "มีผลสุขภาพ" : a.label) : "ฝุ่น"}
-          dot={a ? AIR_COLOR[a.key] : undefined}
-          alert={pe.length > 0}
-        />
-        <Tile
-          icon="boat"
+          art={<Mascot pose="wave" gear={dirty ? ["mask"] : []} />}
+          label="ฝุ่น PM2.5"
+          value={air.data ? `${Math.round(air.data.pm25)}` : null}
+          unit="ไมโครกรัม/ลบ.ม."
+          text={a ? `${a.label} · ${dirty ? "ใส่หน้ากากดีกว่า" : "หายใจสบาย"}` : air.failed ? "โหลดค่าฝุ่นไม่ได้" : null}
+          badge={pe.length > 0 ? "วันนี้มีพละ" : undefined}
+        >
+          {air.data ? <AirDetail air={air.data} cls={cls} now={now} /> : <Empty>โหลดค่าฝุ่นไม่ได้</Empty>}
+        </Info>
+
+        <Info
+          color={f ? `${FERRY_COLOR[f.status]}55` : "#FFF1C9"}
           on={open === "ferry"}
           onClick={() => toggle("ferry")}
-          value={f ? FERRY_SHORT[f.status] : "?"}
+          art={
+            <svg viewBox="0 0 100 100" className="h-full w-full">
+              <FerryArt color={f ? FERRY_COLOR[f.status] : "#fff"} />
+            </svg>
+          }
           label="เรือข้ามฟาก"
-          dot={f ? FERRY_COLOR[f.status] : undefined}
+          value={f ? FERRY_TEXT[f.status] : "ยังไม่มีคนแจ้ง"}
           small
-        />
+          text={f ? `${f.count} คนแจ้งใน 30 นาที` : "อยู่ท่าเรือ? แตะแล้วแจ้งให้เพื่อนรู้"}
+        >
+          <FerryDetail ferry={ferry} />
+        </Info>
       </div>
-
-      {open && (
-        <div className="-mt-2 rounded-[28px] border-2 border-black p-5">
-          {open === "rain" && (w ? <WeatherDetail s={w} /> : <Empty>โหลดพยากรณ์ไม่ได้</Empty>)}
-          {open === "air" && (air.data ? <AirDetail air={air.data} cls={cls} now={now} /> : <Empty>โหลดค่าฝุ่นไม่ได้</Empty>)}
-          {open === "ferry" && <FerryDetail ferry={ferry} />}
-        </div>
-      )}
 
       <WeekView cls={cls} now={now} />
     </div>
   );
 }
 
-function Tile({
-  icon,
-  value,
-  label,
+function Info({
+  color,
   on,
   onClick,
-  dot,
-  alert,
+  art,
+  label,
+  value,
+  unit,
+  text,
+  badge,
   small,
+  children,
 }: {
-  icon: IconName;
-  value: string | null;
-  label: string;
+  color: string;
   on: boolean;
   onClick: () => void;
-  dot?: string;
-  alert?: boolean;
+  art: ReactNode;
+  label: string;
+  value: string | null;
+  unit?: string;
+  text: string | null;
+  badge?: string;
   small?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <button
-      onClick={onClick}
-      aria-expanded={on}
-      className={`relative flex aspect-square flex-col justify-between rounded-[26px] p-3.5 text-left transition-colors ${
-        on ? "bg-black text-white" : "bg-mist text-black"
-      }`}
-    >
-      <span className="flex items-center justify-between">
-        <Icon name={icon} size={26} />
-        {dot && <i className="h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: dot }} />}
-      </span>
-      <span>
-        {value === null ? (
-          <span className="block h-7 w-12 animate-pulse rounded-lg bg-black/10" />
-        ) : (
-          <b className={`block leading-none tabular-nums ${small ? "text-xl" : "text-[1.7rem]"}`}>{value}</b>
-        )}
-        <span className={`mt-1 block truncate text-[11px] ${on ? "text-white/70" : "text-black/55"}`}>{label}</span>
-      </span>
-      {alert && <span className="absolute -right-1 -top-1 rounded-full bg-black px-1.5 text-[10px] font-bold text-white ring-2 ring-white">พละ</span>}
-    </button>
+    <Card color="#fff" className="!rounded-[26px]">
+      <button onClick={onClick} aria-expanded={on} className="flex w-full items-center gap-3 p-3 pr-4 text-left" style={{ background: color }}>
+        <span className="h-[76px] w-[76px] shrink-0">{art}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-xs font-bold text-black/60">
+            {label}
+            {badge && <span className="rounded-full bg-black px-2 py-0.5 text-[10px] text-white">{badge}</span>}
+          </span>
+          {value === null ? (
+            <span className="mt-1 block h-7 w-20 animate-pulse rounded-lg bg-black/10" />
+          ) : (
+            <span className="flex items-baseline gap-1.5">
+              <b className={`leading-tight tabular-nums ${small ? "text-lg" : "text-[1.9rem]"}`}>{value}</b>
+              {unit && <span className="text-xs text-black/60">{unit}</span>}
+            </span>
+          )}
+          {text && <span className="block text-sm font-semibold leading-snug">{text}</span>}
+        </span>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white transition-transform ${on ? "rotate-45" : ""}`}>
+          <Icon name="plus" size={16} />
+        </span>
+      </button>
+      {on && <div className="border-t-[3px] border-black p-5">{children}</div>}
+    </Card>
   );
 }
 

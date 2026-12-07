@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
+import { Backdrop } from "./art";
 import ChatView from "./ChatView";
 import ClassPicker from "./ClassPicker";
 import CrowdView from "./CrowdView";
@@ -71,6 +72,7 @@ export default function App() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28">
+      <Backdrop />
       <header className="flex items-center justify-between px-5 pb-2 pt-4">
         <p className="font-hand text-xl">คณะราษฎร์วันนี้</p>
         {cls && (

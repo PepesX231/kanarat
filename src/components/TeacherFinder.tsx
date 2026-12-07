@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { allTeachers, periodIndexAt, subjectName, teacherSchedule, TIMETABLE } from "@/lib/timetable";
+import { Card, SubjectArt, subjectKey, SUBJECT } from "./art";
 import { Icon } from "./ink";
 import { DayStrip } from "./WeekView";
 
@@ -20,7 +21,7 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex h-14 items-center gap-3 rounded-full bg-mist px-5">
+      <label className="flex h-14 items-center gap-3 rounded-full border-[3px] border-black bg-white px-5 shadow-[4px_4px_0_#000]">
         <Icon name="search" size={22} />
         <input
           value={q}
@@ -28,23 +29,29 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
             setQ(e.target.value);
             setPicked(null);
           }}
-          placeholder="ชื่อครู"
+          placeholder="พิมพ์ชื่อครู เช่น ทัศนีย์"
           aria-label="ค้นหาชื่อครู"
           className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-black/35"
         />
         {q && (
-          <button onClick={() => { setQ(""); setPicked(null); }} aria-label="ล้าง">
+          <button
+            onClick={() => {
+              setQ("");
+              setPicked(null);
+            }}
+            aria-label="ล้าง"
+          >
             <Icon name="close" size={18} />
           </button>
         )}
       </label>
 
       {!picked && matches.length > 0 && (
-        <ul>
+        <ul className="flex flex-wrap gap-2">
           {matches.slice(0, 30).map((t) => (
             <li key={t}>
-              <button onClick={() => setPicked(t)} className="flex w-full items-center gap-3 border-b border-black/10 px-2 py-3 text-left">
-                <Icon name="person" size={20} />
+              <button onClick={() => setPicked(t)} className="flex h-11 items-center gap-2 rounded-full border-2 border-black bg-white px-4 text-left font-semibold">
+                <Icon name="person" size={18} />
                 {t}
               </button>
             </li>
@@ -55,40 +62,63 @@ export default function TeacherFinder({ now }: { now: { dayIndex: number; minute
 
       {picked && (
         <div className="flex flex-col gap-4">
-          <div className="rounded-[28px] bg-black p-5 text-white">
-            <p className="font-hand text-[1.9rem] leading-tight">{picked}</p>
+          <Card color="#111" className="p-5 text-white">
+            <p className="text-xs font-semibold text-white/60">ครู</p>
+            <p className="font-hand text-[2rem] leading-tight">{picked}</p>
             {isToday && (
-              <p className="mt-2 flex items-center gap-2 text-[15px]">
-                <Icon name="pin" size={18} />
+              <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-3 text-black">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FFC93C]">
+                  <Icon name="pin" size={22} />
+                </span>
                 {nowEntry.length > 0 ? (
-                  <span>
-                    ตอนนี้อยู่ห้อง <b className="text-xl">{nowEntry[0].slot.room}</b> · ม.{nowEntry.map((e) => e.classId).join(", ")}
-                  </span>
+                  <p className="text-[15px] leading-snug">
+                    ตอนนี้สอนอยู่ห้อง <b className="text-2xl">{nowEntry[0].slot.room}</b>
+                    <br />
+                    <span className="text-sm text-black/60">ม.{nowEntry.map((e) => e.classId).join(", ")} · {subjectName(nowEntry[0].slot)}</span>
+                  </p>
                 ) : nextEntry ? (
-                  <span>
-                    ว่าง · {TIMETABLE.periods[nextEntry.periodIndex].time.split("-")[0]} ไปห้อง <b>{nextEntry.slot.room}</b>
-                  </span>
+                  <p className="text-[15px] leading-snug">
+                    ตอนนี้ว่าง ไม่มีคาบสอน
+                    <br />
+                    <span className="text-sm text-black/60">
+                      คาบต่อไป {TIMETABLE.periods[nextEntry.periodIndex].time.split("-")[0]} ห้อง <b className="text-black">{nextEntry.slot.room}</b>
+                    </span>
+                  </p>
                 ) : (
-                  <span>วันนี้หมดคาบสอนแล้ว</span>
+                  <p className="text-[15px]">วันนี้สอนครบทุกคาบแล้ว</p>
                 )}
-              </p>
+              </div>
             )}
-          </div>
+          </Card>
 
           <DayStrip day={day} today={now.dayIndex <= 4 ? now.dayIndex : undefined} onPick={setDay} />
-          <ol>
-            {schedule.length === 0 && <p className="px-1 text-sm text-black/50">ไม่มีคาบสอน</p>}
-            {schedule.map((s, k) => {
+          <ol className="flex flex-col gap-2.5">
+            {schedule.length === 0 && <p className="px-1 text-sm text-black/50">วันนี้ไม่มีคาบสอน</p>}
+            {schedule.map((s, i) => {
               const on = s.periodIndex === currentIdx;
+              const name = subjectName(s.slot);
+              const k = subjectKey(s.slot, name);
               return (
-                <li key={k} className={`flex items-center gap-3 border-b border-black/10 px-1 py-2.5 ${on ? "-mx-1 rounded-2xl border-transparent bg-black px-3 text-white" : ""}`}>
-                  <span className={`w-11 shrink-0 text-xs tabular-nums ${on ? "text-white/70" : "text-black/45"}`}>
-                    {TIMETABLE.periods[s.periodIndex].time.split("-")[0]}
+                <li
+                  key={i}
+                  className={`flex items-center gap-3 rounded-[20px] border-[3px] border-black p-2.5 pr-3 ${on ? "shadow-[4px_4px_0_#000]" : ""}`}
+                  style={{ background: SUBJECT[k].color }}
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white">
+                    <svg viewBox="0 0 100 100" className="h-8 w-8" aria-hidden>
+                      <SubjectArt k={k} />
+                    </svg>
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[15px]">
-                    <b>ม.{s.classId}</b> {subjectName(s.slot)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold tabular-nums text-black/60">
+                      {on ? "ตอนนี้ · " : ""}
+                      {TIMETABLE.periods[s.periodIndex].time}
+                    </span>
+                    <span className="block truncate font-bold">
+                      ม.{s.classId} · {name}
+                    </span>
                   </span>
-                  <b className="tabular-nums">{s.slot.room}</b>
+                  <b className="rounded-xl bg-black px-2.5 py-1 tabular-nums text-white">{s.slot.room}</b>
                 </li>
               );
             })}

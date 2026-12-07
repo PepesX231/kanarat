@@ -1,5 +1,5 @@
 // ภาพประกอบของเว็บ: มาสคอต "น้องหมึก" (หยดหมึกมีแขนขา) + ของประจำวิชา + ลายพื้นหลัง — วาดเองทั้งหมดด้วย SVG
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 const INK = "#000";
 const BLUSH = "#FFA3B5";
@@ -140,9 +140,7 @@ export function subjectKey(slot: { type: string; code?: string | null; label?: s
   if (/เสาธง/.test(name)) return "flag";
   if (slot.type === "activity") return /โฮมรูม|เช็คชื่อ|เช็กชื่อ/.test(name) ? "home" : "activity";
   if (slot.type === "class" && slot.code) return BY_CODE[slot.code[0]] ?? (/^IS/i.test(slot.code) ? "work" : "other");
-  if (/คณิต/.test(name)) return "math";
-  if (/วิทย|ฟิสิกส์|เคมี|ชีว/.test(name)) return "sci";
-  return "other";
+  return subjectKeyFromName(name);
 }
 
 const s = { fill: "none", stroke: INK, strokeWidth: 5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -308,4 +306,64 @@ export function Topo({ color = "#000", opacity = 0.12 }: { color?: string; opaci
       </g>
     </svg>
   );
+}
+
+/** การ์ดสไตล์เว็บ: ขอบหมึกหนา + เงาทึบเยื้อง + ลายคอนทัวร์จาง ๆ */
+export function Card({
+  children,
+  color = "#fff",
+  className = "",
+  topo = false,
+  style,
+}: {
+  children: ReactNode;
+  color?: string;
+  className?: string;
+  topo?: boolean;
+  style?: CSSProperties;
+}) {
+  return (
+    <div className={`relative overflow-hidden rounded-[28px] border-[3px] border-black shadow-[5px_5px_0_#000] ${className}`} style={{ background: color, ...style }}>
+      {topo && <Topo />}
+      {children}
+    </div>
+  );
+}
+
+/** เรือข้ามฟาก (viewBox 0 0 100 100) */
+export function FerryArt({ color = "#fff" }: { color?: string }) {
+  return (
+    <g filter="url(#ink)">
+      <path d="M30 34V14L50 20L30 26" {...s} fill="#E5432F" strokeWidth={4} />
+      <rect x="28" y="34" width="44" height="22" rx="4" {...s} fill="#fff" />
+      <path d="M38 42h6M52 42h6" {...s} strokeWidth={5} stroke="#3B82F6" />
+      <path d="M8 56H92L80 76H20Z" {...s} fill={color} />
+      <path d="M4 86C14 80 22 92 32 86S50 80 60 86 78 92 96 84" {...s} stroke="#1238C9" strokeWidth={4} />
+    </g>
+  );
+}
+
+/** ภาพครู: มาสคอตใส่แว่นถือไม้ชี้ */
+export function TeacherArt({ className }: { className?: string }) {
+  return <Mascot pose="hold" gear={["glasses", "pointer"]} className={className} />;
+}
+
+/** เดาวิชาจากชื่อ (ใช้เมื่อไม่มีรหัสวิชา) */
+export function subjectKeyFromName(name: string): SubjectKey {
+  const rules: [RegExp, SubjectKey][] = [
+    [/เสาธง/, "flag"],
+    [/พัก/, "lunch"],
+    [/โฮมรูม|ที่ปรึกษา|เช็คชื่อ/, "home"],
+    [/คณิต/, "math"],
+    [/วิทย|ฟิสิกส์|เคมี|ชีว/, "sci"],
+    [/ไทย/, "thai"],
+    [/สังคม|ประวัติ/, "social"],
+    [/อังกฤษ/, "eng"],
+    [/สุขศึกษา|พลศึกษา|พละ/, "pe"],
+    [/ศิลป|ดนตรี|นาฏ/, "art"],
+    [/การงาน|เทคโน|คอม/, "work"],
+    [/จีน|ญี่ปุ่น|ฝรั่งเศส|ต่างประเทศ/, "lang"],
+    [/แนะแนว|ลูกเสือ|กิจกรรม|ชุมนุม/, "activity"],
+  ];
+  return rules.find(([re]) => re.test(name))?.[1] ?? "other";
 }
