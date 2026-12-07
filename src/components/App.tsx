@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { OPEN_INSTALL } from "./InstallApp";
 import { useEffect, useRef, useState } from "react";
 import { bangkokNow, findClass, TIMETABLE } from "@/lib/timetable";
 import ChatView from "./ChatView";
@@ -114,6 +115,7 @@ export default function App() {
           <span className="mt-1 flex justify-center gap-4">
             <Link href="/privacy" className="underline">ความเป็นส่วนตัว</Link>
             <Link href="/poster" className="underline">โปสเตอร์ QR</Link>
+            <button onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL))} className="underline">ติดตั้งแอป</button>
           </span>
           ตารางเช็กล่าสุด {new Date(updated).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}
         </footer>

@@ -20,7 +20,7 @@ export default function Poster() {
     const u = window.location.origin;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ที่อยู่เว็บรู้ได้เฉพาะในเบราว์เซอร์
     setUrl(u);
-    QRCode.toString(u, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } }).then(setSvg);
+    QRCode.toString(u + "/?install=1", { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } }).then(setSvg);
   }, []);
 
   return (

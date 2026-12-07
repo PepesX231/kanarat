@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Thai, Prompt } from "next/font/google";
 import { InkDefs } from "@/components/ink";
+import InstallApp from "@/components/InstallApp";
 import "./globals.css";
 
 const body = IBM_Plex_Sans_Thai({
@@ -47,8 +48,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" data-badge={process.env.NETLIFY ? "" : undefined} className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full bg-[#EDF2DF] text-black">
+        <script
+          // เก็บคำขอติดตั้งไว้ก่อน React โหลดเสร็จ ไม่งั้นอาจพลาด
+          dangerouslySetInnerHTML={{ __html: "addEventListener(\"beforeinstallprompt\",function(e){e.preventDefault();window.__bip=e})" }}
+        />
         <InkDefs />
         {children}
+        <InstallApp />
       </body>
     </html>
   );
